@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>현장진행표</title>
+<meta name="theme-color" content="#111113"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="현장진행표"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<style>
+/* DDM-REA 테마(PreviewTheme.cs)와 같은 색. 기본은 어두운 화면, 기기가 밝은 모드면 DDM 밝은 화면 */
+:root{color-scheme:dark;--bg:#111113;--card:#1b1b1b;--raised:#262626;--ink:#f1f1f1;--sub:#c5c5c5;--line:#3f3f46;--act:#343434;--inp:#202023;--acc:#93c5fd;--pri:#2563eb;
+--ok:#90ca90;--oks:#2b422b;--ng:#ffaea7;--ngs:#5b2b28;--wa:#eec448;--was:#453a1c;--info:#253c5a;--start:#2d7fc4;--end:#cd5b38;--inv:#a0785a;--sh:0 8px 24px #0006}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#b8c6ca;--card:#d9e2e4;--raised:#ced8da;--ink:#152a36;--sub:#263e49;--line:#8a9ba4;--act:#9eb5bf;--inp:#eaf0f0;--acc:#35566f;--pri:#2563eb;--ok:#00490b;--oks:#cadccb;--ng:#76000c;--ngs:#e9ccc7;--wa:#4b3900;--was:#e8d8a7;--info:#bdd0df;--sh:0 4px 14px #0002}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Noto Sans KR","Malgun Gothic",sans-serif;padding-bottom:calc(120px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%;overflow-x:clip}
+button{font:inherit;font-weight:700;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--raised);color:var(--ink);padding:6px 14px;-webkit-appearance:none;cursor:pointer;touch-action:manipulation;transition:transform .08s,background .15s,border-color .15s,opacity .15s}
+button:active{transform:scale(.97)}button:disabled{opacity:.35}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--inp);border:1px solid var(--line);border-radius:8px}
+.sm{font-size:13px;color:var(--sub)}.w{color:var(--ng);font-weight:700}.mono{font-variant-numeric:tabular-nums}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}@keyframes glow{0%,100%{box-shadow:0 0 0 0 #2d7fc455}50%{box-shadow:0 0 0 6px #2d7fc400}}
+.rise{animation:rise .18s ease-out both}
+</style></head><body>
+<noscript><p style="padding:16px;font-size:20px">이 화면에서는 버튼이 동작하지 않습니다. Safari나 크롬으로 주소를 열어 주세요.</p></noscript>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:#111113ee;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f1f1f1;padding:8px 12px 8px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid #2a2a2e}
+header .r{display:flex;align-items:center;gap:10px}
+#pb{flex:1;min-height:38px;border:0;background:transparent;color:#f1f1f1;text-align:left;padding:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pb small{font-weight:400;color:#9aa0a6}
+#clock{font:700 19px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:#93c5fd}
+#cnt{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;font-size:15px}#hsub{color:#9aa0a6;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:4px;border-radius:2px;background:#ffffff1f;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#93c5fd);width:0;transition:width .35s ease-out}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:8px;background:#ffffff14;border-radius:12px;padding:3px;position:relative}
+#tabs button{min-height:38px;border:0;border-radius:9px;background:transparent;color:#c5c5c5;font-size:15px;position:relative;z-index:1}#tabs button[aria-selected=true]{color:#111}
+#tabs i{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 12px)/3);border-radius:9px;background:#f1f1f1;transition:transform .22s cubic-bezier(.3,.7,.2,1)}
+#msg{font-size:14px;margin-top:6px}#msg:empty{display:none}.warn{background:var(--was);color:#eec448;border-radius:8px;padding:5px 9px;display:block;margin-top:4px}
+@media (prefers-color-scheme:light){.warn{color:#4b3900}}
+#sv{font-size:12px;color:#9aa0a6;margin-top:4px;display:block}#sv.bad{color:#ffaea7}
+</style>
+<header><div class="r"><button id="pb">계획 불러오는 중</button><span id="clock"></span></div>
+<div class="r" style="margin-top:2px"><span id="hsub"></span><span id="cnt"></span></div>
+<div class="bar"><i id="pg"></i></div><div id="tabs" role="tablist"><i id="tabi"></i><button role="tab" data-tab="eq">장비</button><button role="tab" data-tab="test">시험</button><button role="tab" data-tab="rec">기록</button></div>
+<div id="msg" role="status"><span class="warn">버튼 준비 중입니다. 이 문구가 계속 보이면 미리보기 화면입니다. Safari로 주소를 열어 주세요.</span></div><span id="sv"></span></header>
+
+<style>
+main{max-width:760px;margin:0 auto}
+.card{background:var(--card);margin:10px 12px;border-radius:14px;padding:14px;box-shadow:var(--sh);border:1px solid var(--line);transition:opacity .2s,filter .2s,border-color .2s,background .2s}
+.card h2{font-size:18px;margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 2px;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;min-height:38px;padding:4px 12px;border-radius:19px;font-size:14px;background:var(--raised);display:flex;gap:6px;align-items:center}
+.seg button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.seg b{font-size:12px;font-weight:700;opacity:.75}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:14px;padding:2px 9px;background:var(--raised);border:1px solid var(--line);color:var(--ink)}
+.chip.off{opacity:.45;text-decoration:line-through}
+.tag{font-size:12px;font-weight:700;border-radius:12px;padding:2px 8px;background:var(--raised);color:var(--sub)}.tag.run{background:var(--start);color:#fff}.tag.ok{background:var(--oks);color:var(--ok)}.tag.k{background:var(--info);color:var(--acc)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:10px;align-items:start}.top.nf{grid-template-columns:minmax(0,1fr)}
+.fig{display:block;width:100%;aspect-ratio:4/3;min-height:0;padding:0;border:0;border-radius:10px;overflow:hidden;background:#000}.fig img{width:100%;height:100%;object-fit:contain;display:block}
+.fig.add{background:transparent;border:1px dashed var(--line);color:var(--sub);font-size:13px;font-weight:600}
+/* 장비 카드: 미포함은 음영 */
+.eq .hd{display:flex;gap:8px;align-items:center}.eq .hd h2{flex:1}
+.eq.off{opacity:.42;filter:grayscale(1);background:transparent;box-shadow:none;border-style:dashed}.eq.off .body{display:none}
+.sw{position:relative;width:52px;height:30px;flex:none;border-radius:15px;background:#555;border:0;padding:0;min-height:0;transition:background .2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.3,.7,.2,1)}
+.sw[aria-checked=true]{background:#2563eb}.sw[aria-checked=true]::after{transform:translateX(22px)}.swl{font-size:13px;color:var(--sub);min-width:38px;text-align:right}
+.eqg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.eqg label{display:flex;flex-direction:column;font-size:13px;color:var(--sub);gap:3px}
+.eqg input,.eqg select{width:100%;font-size:17px;font-weight:700;padding:8px;font-variant-numeric:tabular-nums}.eqg select{font-size:15px;font-weight:400}
+.en{font-size:13px;color:var(--sub);margin-top:6px}.en b{color:var(--ink)}.big{font-size:21px;font-weight:850;color:var(--acc)}
+.memo{width:100%;font-size:15px;padding:9px;margin-top:8px}
+.sum{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--sub)}.sum button{min-height:40px;font-size:14px}
+.addb{width:100%;border-style:dashed;background:transparent;color:var(--acc)}
+.radio{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--sub)}.radio input{width:18px;height:18px}
+</style>
+<main id="eqm"></main>
+
+<style>
+/* 시험 카드 */
+.test.run{border-color:var(--start);animation:glow 2s ease-in-out infinite}.test.ended{background:transparent;box-shadow:none}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tm{color:var(--sub);font-size:14px;margin-top:4px}
+.alts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 12px;margin:8px 0}
+.alt{font-size:30px;font-weight:850;color:#ff8a80;line-height:1.15;font-variant-numeric:tabular-nums}.alts.m .alt{font-size:23px}.alt small{display:block;font-size:12px;color:var(--sub);font-weight:400;line-height:1.35}
+@media (prefers-color-scheme:light){.alt{color:#9b1c1c}}
+.sp{font-size:15px}.co{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+ul{margin:8px 0;padding-left:20px;font-size:14px}li{margin:2px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--sub)}.row select{font-size:14px;padding:6px 8px;min-height:38px;max-width:100%}
+.chk{display:flex;gap:12px;align-items:center;min-height:44px;font-size:15px;border-top:1px solid var(--line)}.chk input{width:24px;height:24px;flex:none;accent-color:#2563eb}
+.rounds{margin-top:8px;border-top:1px solid var(--line)}.rd{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rd .n{font-weight:800}.rd .t{font-variant-numeric:tabular-nums;color:var(--sub)}.rd .s{font-size:12px;font-weight:800;border-radius:10px;padding:2px 8px}.rd .s.ok{background:var(--oks);color:var(--ok)}.rd .s.inv{background:var(--ngs);color:var(--ng)}.rd .s.run{background:var(--start);color:#fff}.rd .s.todo{background:var(--raised);color:var(--sub)}
+.rd input{grid-column:1/-1;font-size:14px;padding:7px}
+.btns{display:flex;gap:8px;margin-top:10px}.btns button{flex:1}
+.bs{border-color:var(--start)!important;background:#2d7fc4!important;color:#fff!important}.be{border-color:var(--end)!important;background:#cd5b38!important;color:#fff!important}.bi{border-color:var(--inv)!important;color:#e8c9b0!important;background:transparent!important}
+@media (prefers-color-scheme:light){.bi{color:#5c4030!important}}
+.pri{background:var(--pri)!important;color:#fff!important;border-color:var(--pri)!important}
+.ghost{background:transparent!important}
+.newt{display:flex;gap:8px;margin:10px 12px}.newt button{flex:1}
+.lbl{font-size:13px;color:var(--sub);margin:14px 12px 0;font-weight:700}
+</style>
+<main id="tm"><div class="seg" id="flt" role="tablist"></div><div id="m"></div></main>
+
+<style>
+/* 하단 회차 막대 (DDM-REA 시험 기록 패널) */
+#act{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0b1217f2;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid #00acb0aa;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .22s ease-out;color:#fff}
+#act.on{transform:none}#act .w2{max-width:760px;margin:0 auto}
+#act .l{display:flex;align-items:center;gap:10px;margin-bottom:8px}#act .l b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#el{font:700 22px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#c0d0d8;font-variant-numeric:tabular-nums}#el.live{color:#fff}
+.live-dot{width:10px;height:10px;border-radius:50%;background:#ff5c5c;animation:pulse 1s infinite;display:none}.live-dot.on{display:block}
+#act .btns{margin-top:0}#act button{min-height:50px;font-size:16px;background:#0c181d;color:#fff;border-width:2px}#act .bi{color:#e8c9b0!important}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(120px + env(safe-area-inset-bottom));z-index:7;max-width:520px;margin:0 auto;background:#262626;color:#f1f1f1;border:1px solid #3f3f46;border-radius:12px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;font-size:14px;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .15s,transform .15s}
+#toast.on{opacity:1;transform:none;pointer-events:auto}#toast span{flex:1}#toast button{min-height:38px;background:transparent;color:#93c5fd;border:0}
+#rec .foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#out{width:100%;height:200px;font-size:15px;margin-top:10px;display:none}
+/* 대화상자: DDM-REA EvaluationDialogFade (나타남 150 ms, 사라짐 100 ms, 뒤 30% 어둡게) */
+.ov{position:fixed;inset:0;z-index:9;background:#0000004d;display:flex;align-items:flex-end;justify-content:center;padding:12px;opacity:0;visibility:hidden;transition:opacity .1s ease-in,visibility 0s .1s}
+.ov.on{opacity:1;visibility:visible;transition:opacity .15s ease-out,visibility 0s}#dlg{z-index:12}#ad,#ed,#ts{z-index:10}
+@media(min-width:600px){.ov{align-items:center}}
+.ov>div{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:16px 18px;width:100%;max-width:560px;max-height:90vh;overflow:auto;margin-bottom:env(safe-area-inset-bottom);transform:translateY(8px) scale(.985);transition:transform .15s ease-out;box-shadow:0 18px 40px #0008}
+.ov.on>div{transform:none}
+.ov h3{margin:0 0 4px;font-size:19px;display:flex;align-items:baseline;gap:10px}.ov h3 small{font-size:13px;color:var(--sub);font-weight:400}
+.ov p{margin:0 0 10px;font-size:16px;white-space:pre-line}.ov textarea{width:100%;font-size:15px;padding:8px}
+.ov .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}.ov .r button{flex:1}.ov .r .sm{flex:2}
+.fm{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fm label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--sub)}.fm .w2{grid-column:span 2}
+.fm input,.fm select,.fm textarea{width:100%;font-size:15px;padding:8px}
+/* 시험 항목 선택 (DDM-REA 시험 시작 창) */
+.grp{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.grp h4{margin:2px 0 6px;font-size:14px;display:flex;gap:6px;align-items:center}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px}.opts label{display:flex;gap:8px;align-items:center;min-height:38px;padding:3px 8px;border-radius:8px;font-size:14px;transition:background .12s}.opts label.on{background:var(--act)}.opts input{width:18px;height:18px;flex:none;accent-color:#2563eb}
+.opts small{display:block;font-size:11px;color:var(--sub)}
+.pl{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.pl span{flex:1;font-size:15px}.pl button{min-height:40px;padding:4px 12px}.pl.cur span{font-weight:800}
+#iv>div{max-width:900px;padding:10px}#ivi{width:100%;max-height:72vh;object-fit:contain;display:block;border-radius:10px;background:#000}
+</style>
+<main><section class="card" id="rec"><h2>기록 보관</h2><p class="sm" id="bk" style="margin:4px 0 0"></p>
+<div class="foot"><button id="send" class="pri" style="grid-column:span 2">현장 기록 보내기 (zip)</button><button id="copy">글로 복사</button><button id="jcopy">JSON 복사</button><button id="load">기록 불러오기</button><button id="wake">화면 꺼짐 방지</button><button id="reset" class="ghost" style="color:var(--ng)">회차 기록 지우기</button><button id="undo" style="display:none">지운 기록 되돌리기</button></div>
+<textarea id="out" readonly aria-label="기록"></textarea></section></main>
+<div id="act"><div class="w2"><div class="l"><span class="live-dot" id="ld"></span><b id="aw"></b><span id="el" class="mono">00:00</span></div><div class="btns" id="ab"></div></div></div>
+<div id="toast" role="status"><span id="tm2"></span><button id="tu">되돌리기</button></div>
+<div id="dlg" class="ov" role="dialog" aria-modal="true" aria-labelledby="dm"><div><p id="dm"></p><textarea id="dt" rows="5" aria-label="입력"></textarea><div class="r"><button id="no">취소</button><button id="yes" class="pri">확인</button></div></div></div>
+<div id="ad" class="ov" role="dialog" aria-modal="true" aria-labelledby="adh"><div><h3 id="adh">장비 추가</h3><div class="fm" id="adf"></div><div class="r"><button id="adx">취소</button><button id="ado" class="pri">추가</button></div></div></div>
+<div id="ts" class="ov" role="dialog" aria-modal="true" aria-labelledby="tsh"><div><h3 id="tsh">시험 항목 선택 <small id="tsn"></small></h3><p class="sm" style="margin:0">이번 시험에 기록할 항목을 체크하세요. 여러 장비 항목을 같이 고르면 한 번에 동시 진행하고, 회차는 함께 기록됩니다.</p><div id="tsg"></div>
+<div class="fm" style="margin-top:10px"><label>이륙 지점<select id="tsh2"></select></label><label>시험 메모 (선택)<input id="tsm" maxlength="200"></label></div>
+<div class="r"><span class="sm" id="tsc">선택한 항목 0개</span><button id="tsx">취소</button><button id="tso" class="pri" disabled>시험 만들기</button></div></div></div>
+<div id="ed" class="ov" role="dialog" aria-modal="true" aria-labelledby="edh"><div><h3 id="edh">시험 내용 편집</h3><div class="fm" id="edf"></div><div class="r"><button id="edx">취소</button><button id="edo" class="pri">저장</button></div></div></div>
+<div id="iv" class="ov" role="dialog" aria-modal="true" aria-label="그림 크게 보기"><div><img id="ivi" alt=""><div class="r"><button id="ivc">바꾸기</button><button id="ivd" style="color:var(--ng)">지우기</button><button id="ivx">닫기</button></div></div></div><input type="file" id="ii" accept="image/*" hidden>
+<div id="pd" class="ov" role="dialog" aria-modal="true" aria-labelledby="ph"><div><h3 id="ph">시험 계획</h3><div id="plist"></div>
+<div class="r"><button id="pfile">파일에서 추가</button><button id="ppaste">붙여 넣어 추가</button></div><div class="r"><button id="pnew">빈 계획으로 시작</button><button id="pexp">현재 계획 보내기</button></div><div class="r"><button id="plink">공유 링크 만들기</button></div>
+<p class="sm" style="margin-top:10px">계획과 기록은 이 휴대폰에만 저장됩니다. 인터넷이 없어도 동작합니다.</p>
+<div class="r"><button id="pclose">닫기</button></div><input type="file" id="fi" hidden></div></div>
+
+<script>
+addEventListener('error',e=>{const m=document.getElementById('msg');if(m&&e.message)m.insertAdjacentHTML('beforeend','<span class="warn" id="er"></span>'),document.getElementById('er').textContent='오류: '+e.message+' ('+(e.lineno||'')+')'});
+{
+// ================= 장비 종류와 시험 항목 (DDM-REA EvaluationSetup.Catalog와 같은 글자) =================
+const KINDS=['레이더','RF스캐너','EO','IR','재머'];   // 성적서 파이프라인 장비위치 CSV에 들어가는 종류
+const ETABS=['레이더','RF스캐너','EO','IR','재머','기타','이륙 지점'];
+const KL={'레이더':'레이더','RF스캐너':'RF 스캐너','EO':'EO 카메라','IR':'IR 카메라','재머':'재머','기타':'기타','이륙 지점':'이륙 지점'};
+const KC={'레이더':'#3b82f6','RF스캐너':'#14b8a6','EO':'#a855f7','IR':'#f97316','재머':'#ef4444','기타':'#94a3b8','이륙 지점':'#22c55e'};
+const DDMCAT={'레이더':'레이더','RF스캐너':'RF 스캐너','EO':'EO-IR 카메라','IR':'EO-IR 카메라','재머':'재머'};   // DDM-REA BIN 이름의 장비분류
+const CATALOG={'레이더':['탐지가능 최저속도','최소 탐지거리','탐지 고각','탐지 위치 정확도','스캔 속도','추적성','탐지 방위각','방위 분해능','거리 분해능','최대 탐지거리','다중표적 추적'],
+'RF스캐너':['최대 탐지거리','탐지 위치 정확도','추적성','식별정보','다중표적 추적'],'EO':['(EO) 최대 탐지거리','(EO) 최대 식별거리(추적성)'],'IR':['(IR) 최대 탐지거리','(IR) 최대 식별거리(추적성)'],'재머':['RF 재밍','GNSS 재밍'],'기타':[]};
+const DEMO={schema:'field-plan/3',id:'demo',title:'예시 시험 (연습용)',date:'',equipment:[{id:'r1',kind:'레이더',name:'레이더',ref:true},{id:'s1',kind:'RF스캐너',name:'RF 스캐너'},{id:'h1',kind:'이륙 지점',name:'지상 이륙장'}],
+library:{'레이더':{'최대 탐지거리':{alts:[{label:'',alt:150}],start:{brg:180,dist:3},end:{dist:1},speed:'10 m/s',runs:['1회','2회']}}},
+tests:[{items:[{kind:'레이더',item:'최대 탐지거리'},{kind:'RF스캐너',item:'최대 탐지거리'}],alts:[{label:'',alt:150}],start:{brg:180,dist:3},end:{dist:1},speed:'10 m/s',runs:['1회','2회'],notes:['연습용 예시: 레이더와 RF 스캐너 동시 진행']}]};
+// ================= 공통 도구 =================
+const $=i=>document.getElementById(i),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),iso=d=>{const o=-d.getTimezoneOffset();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+(o<0?'-':'+')+pad(Math.floor(Math.abs(o)/60))+':'+pad(Math.abs(o)%60)};
+const hm5=s=>s?s.slice(11,16):'',hms=s=>s?s.slice(11,19):'',mi=t=>t.slice(0,2)*60+ +t.slice(3,5),clk=u=>{const d=new Date(u);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dur=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000);return(s>=3600?pad(Math.floor(s/3600))+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
+const js=s=>{try{return JSON.parse(s)}catch(e){return null}},clone=o=>JSON.parse(JSON.stringify(o)),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const num=t=>{t=String(t==null?'':t).trim().replace(',','.');if(!t)return null;const v=Number(t);return isNaN(v)?NaN:v},okN=v=>v!==null&&v!==undefined&&!isNaN(v);
+function deg(t,lim){t=String(t==null?'':t).trim();if(!t)return null;let v=Number(t.replace(',','.'));if(isNaN(v)){const m=t.match(/^([NSEW])?\s*(\d+)[°\s]+(\d+)['′\s]+([\d.]+)["″]?\s*([NSEW])?$/i);if(!m)return NaN;v=+m[2]+m[3]/60+m[4]/3600;if(/[SW]/i.test((m[1]||'')+(m[5]||'')))v=-v}return Math.abs(v)<=lim?v:NaN}
+const R0=6371008.8,rad=Math.PI/180;
+function geo(a,b){const p1=a.lat*rad,p2=b.lat*rad,dl=(b.lon-a.lon)*rad,dp=p2-p1,h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2,y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return{d:2*R0*Math.asin(Math.sqrt(h)),b:(Math.atan2(y,x)/rad+360)%360}}
+function dest(a,brg,km){const d=km*1000/R0,t=brg*rad,p1=a.lat*rad,l1=a.lon*rad,p2=Math.asin(Math.sin(p1)*Math.cos(d)+Math.cos(p1)*Math.sin(d)*Math.cos(t)),l2=l1+Math.atan2(Math.sin(t)*Math.sin(d)*Math.cos(p1),Math.cos(d)-Math.sin(p1)*Math.sin(p2));return{lat:p2/rad,lon:((l2/rad+540)%360)-180}}
+const f6=v=>v.toFixed(6),dirName=b=>['정북','북동','정동','남동','정남','남서','정서','북서'][Math.round(((b%360)+360)%360/45)%8];
+// ================= 저장소 (localStorage + IndexedDB) =================
+let idb=null;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);return localStorage.getItem(k)===v}catch(e){return false}};
+const openI=()=>new Promise(z=>{let late=false;setTimeout(()=>{late=true;z()},1500);try{const q=indexedDB.open('field-sheet',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{if(late)q.result.close();else{idb=q.result;z()}};q.onerror=()=>z()}catch(e){z()}});
+const iGet=k=>new Promise(z=>{if(!idb)return z(null);setTimeout(()=>z(null),1500);try{const q=idb.transaction('s').objectStore('s').get(k);q.onsuccess=()=>z(q.result||null);q.onerror=()=>z(null)}catch(e){z(null)}});
+const iPut=(k,v,cb)=>{if(!idb)return cb&&cb(false);try{const t=idb.transaction('s','readwrite');t.objectStore('s').put(v,k);t.oncomplete=()=>cb&&cb(true);t.onerror=t.onabort=()=>cb&&cb(false)}catch(e){cb&&cb(false)}},iPutP=(k,v)=>new Promise(z=>iPut(k,v,z));
+const iDel=k=>{if(idb)try{idb.transaction('s','readwrite').objectStore('s').delete(k)}catch(e){}};
+// ================= 계획 =================
+let P={list:{},cur:'',u:0};const PK='fs3:plans';
+function saveP(){P.u=Math.max(Date.now(),P.u+1);const j=JSON.stringify(P);lsSet(PK,j);iPut(PK,j)}
+function norm(p){if(!p||typeof p!=='object')return '계획 JSON이 아닙니다.';if(p.schema!=='field-plan/3')return '계획 형식이 field-plan/3이 아닙니다. (예전 계획 파일은 새로 만들어야 합니다)';
+if(typeof p.id!=='string'||!/^[\w.-]{1,40}$/.test(p.id))return 'id는 영문·숫자·_ . - 로 40자 이내여야 합니다.';if(typeof p.title!=='string'||!p.title)return 'title이 없습니다.';
+const ids=new Set();for(const e of p.equipment||[]){if(!e||typeof e.id!=='string'||!/^[\w.-]{1,30}$/.test(e.id))return '장비마다 id(영문·숫자)가 필요합니다.';if(ids.has(e.id))return '장비 id가 겹칩니다: '+e.id;ids.add(e.id);if(!ETABS.includes(e.kind))return '장비 '+e.id+'의 kind는 '+ETABS.join('·')+' 중 하나여야 합니다.'}
+for(const t of p.tests||[]){if(!Array.isArray(t.items)||!t.items.length)return '시험마다 items가 필요합니다.';for(const x of t.items)if(!x||!ETABS.includes(x.kind)||typeof x.item!=='string')return '시험 항목은 {kind, item} 형식이어야 합니다.';const tm=t.time||{};for(const k of ['start','end'])if(tm[k]&&!/^\d\d:\d\d$/.test(tm[k]))return '시각은 HH:MM 형식이어야 합니다.'}
+return null}
+// ================= 현재 계획과 기록 =================
+let PLAN=null,KEY='',S=null,okL=false,okI=false,tok=0,tab='test',etab='레이더',flt='all';const open=new Set(),IMG={},IMD={};let imgTok=0;
+const blank=()=>({v:3,eq:[],tests:[],c:{},log:[]});
+const parse=s=>{const o=js(s);if(!(o&&o.v===3&&Array.isArray(o.eq)&&Array.isArray(o.tests)))return null;o.c=o.c||{};if(!Array.isArray(o.log))o.log=[];return o};
+const newEq=(o)=>({id:o.id||'e'+uid(),kind:o.kind,name:o.name||KL[o.kind],unit:(o.unit||o.name||KL[o.kind]).replace(/\|/g,'/'),no:o.no!=null?o.no:null,dir:o.dir||'',ref:!!o.ref,inc:o.include!==false,lat:'',lon:'',alt:'',corr:'',why:'',aref:'',memo:'',at:''});
+const P_KEYS=['time','desc','alts','start','end','speed','path','runs','hint','notes','checks','refUnit','ks'];
+const pick=(o,ks)=>{const r={};for(const k of ks)if(o&&o[k]!==undefined)r[k]=clone(o[k]);return r};
+function seed(){if(S.seeded)return;for(const e of PLAN.equipment||[])S.eq.push(newEq(e));
+for(const [i,t] of (PLAN.tests||[]).entries())S.tests.push({id:'t'+uid(),plan:i+1,no:null,items:t.items.map(x=>({kind:x.kind,unit:x.unit||(S.eq.find(e=>e.kind===x.kind&&e.kind!=='이륙 지점')||{}).unit||KL[x.kind],item:x.item})),p:pick(t,P_KEYS),home:t.home||'',memo:'',st:'예정',rounds:[]});S.seeded=true}
+async function use(id){const p=P.list[id];if(!p){PLAN=null;return show()}const my=++tok;PLAN=p;KEY='fs3:rec:'+p.id;open.clear();
+S=parse(lsGet(KEY))||blank();okL=!!lsGet(KEY);okI=false;const o=parse(await iGet(KEY));if(my!==tok)return;if(o&&(o.u||0)>(S.u||0))S=o;
+if(!S.seeded){seed();save()}tab=lsGet('fs3:tab:'+p.id)||(S.eq.some(e=>e.at)?'test':'eq');show();loadImgs()}
+function lg(k,a){S.log.push({at:iso(new Date()),k,a});if(S.log.length>500)S.log=S.log.slice(-500)}
+function save(){S.u=Math.max(Date.now(),(S.u||0)+1);S.n=(S.n||0)+1;const j=JSON.stringify(S);okL=lsSet(KEY,j);iPut(KEY,j,ok=>{okI=ok;stat()});stat()}
+// ================= 장비 =================
+const inc=e=>e&&e.inc!==false,ukey=e=>e.kind+'|'+e.unit;
+const units=(all)=>{const m=new Map();for(const e of S.eq)if(e.kind!=='이륙 지점'&&(all||inc(e))){const k=ukey(e);if(!m.has(k))m.set(k,{key:k,kind:e.kind,name:e.unit,eqs:[]});m.get(k).eqs.push(e)}return[...m.values()]};
+const homes=()=>S.eq.filter(e=>e.kind==='이륙 지점'&&inc(e)),AREFS=()=>PLAN.eqAltRefs||['DDM GPS 고도','타원체고'],aref=e=>e.aref||AREFS()[0];
+const pos=e=>{if(!e)return null;const la=deg(e.lat,90),lo=deg(e.lon,180);return la==null||lo==null||isNaN(la)||isNaN(lo)?null:{lat:la,lon:lo}};
+const rtk=e=>num(e.alt),corr=e=>num(e.corr),galt=e=>{if(!e)return null;const a=rtk(e),c=corr(e);return okN(a)?Math.round((a+(okN(c)?c:0))*100)/100:null};   // 보정 고도 = RTK + 수동 보정
+const refEq=u=>u?(u.eqs.find(e=>e.ref&&inc(e)&&pos(e))||u.eqs.find(e=>inc(e)&&pos(e))||u.eqs.find(e=>e.ref&&inc(e))||u.eqs.find(inc)||u.eqs[0]):null;
+const origin=()=>{const r=units().find(u=>u.kind==='레이더');return(r&&refEq(r)&&pos(refEq(r))?refEq(r):null)||S.eq.find(e=>inc(e)&&pos(e))||null};
+const etag=e=>KINDS.includes(e.kind)?KL[e.kind]+(e.no!=null?' '+e.no:'')+(e.dir?'('+e.dir+')':''):KL[e.kind];
+const dot=k=>`<span class="dot" style="background:${KC[k]||'#888'}"></span>`;
+function enote(e){const la=deg(e.lat,90),lo=deg(e.lon,180),a=rtk(e),c=corr(e),o=origin(),p=pos(e),w=[];
+if(la!==null&&isNaN(la))w.push('위도 형식 확인');if(lo!==null&&isNaN(lo))w.push('경도 형식 확인');if(a!==null&&isNaN(a))w.push('고도는 숫자');if(c!==null&&isNaN(c))w.push('보정은 숫자');if(okN(c)&&c!==0&&!String(e.why||'').trim())w.push('보정 사유를 적어 주세요');
+if(/타원체/.test(aref(e))&&a!==null)w.push('타원체고: 파이프라인(해수면 기준)과 약 25 m 차이');
+let t=`보정 고도 <span class="big mono">${okN(galt(e))?galt(e)+' m':'—'}</span>`+(okN(c)&&c!==0&&okN(a)?` <span class="mono">(RTK ${E(a)} ${c>0?'+':''}${E(c)})</span>`:'');
+t+=' · '+(e.at?'입력 '+hm5(e.at):'아직 입력 없음');if(p&&o&&o.id!==e.id){const g=geo(pos(o),p);t+=` · ${E(o.name)}에서 <b class="mono">${g.d>=1000?(g.d/1000).toFixed(3)+' km':g.d.toFixed(1)+' m'} · ${g.b.toFixed(1)}°</b>`}
+return t+(w.length?` · <span class="w">${w.join(', ')}</span>`:'')}
+function eqCard(e){const k='eq:'+e.id,sib=S.eq.filter(z=>ukey(z)===ukey(e)&&z.kind!=='이륙 지점'),on=inc(e);
+return `<section class="card eq ${on?'':'off'} rise" id="e-${E(e.id)}"><div class="hd">${dot(e.kind)}<h2>${E(e.name)} <span class="tag k">${E(etag(e))}</span>${sib.length>1&&e.ref?'<span class="tag">기준</span>':''}</h2><span class="swl">${on?'포함':'미포함'}</span><button class="sw" role="switch" aria-checked="${on}" aria-label="${E(e.name)} 이번 시험 포함" data-inc="${E(e.id)}"></button></div>
+<div class="body"><div class="top"><div><div class="en" id="en-${E(e.id)}">${enote(e)}</div>${sib.length>1?`<div class="radio" style="margin-top:6px"><input type="radio" name="ref-${E(ukey(e))}" data-ref="${E(e.id)}" ${e.ref?'checked':''} id="rf-${E(e.id)}"><label for="rf-${E(e.id)}">${E(e.unit)}의 기준(시험 위치·고도 계산)</label></div>`:''}</div>${IMG[k]?`<button class="fig" data-iv="${E(k)}" aria-label="${E(e.name)} 사진 크게 보기"><img src="${IMG[k]}" alt=""></button>`:`<button class="fig add" data-ia="${E(k)}">설치 사진<br>추가</button>`}</div>
+<div class="eqg"><label>위도<input data-eq="${E(e.id)}" data-k="lat" inputmode="decimal" value="${E(e.lat)}" placeholder="예) 35.4817"></label><label>경도<input data-eq="${E(e.id)}" data-k="lon" inputmode="decimal" value="${E(e.lon)}" placeholder="예) 126.3404"></label>
+<label>RTK 고도 (m)<input data-eq="${E(e.id)}" data-k="alt" inputmode="decimal" value="${E(e.alt)}" placeholder="예) 43.0"></label><label>고도기준<select data-eq="${E(e.id)}" data-k="aref">${AREFS().map(o=>`<option ${o===aref(e)?'selected':''}>${E(o)}</option>`).join('')}</select></label>
+<label>수동 보정 (± m)<input data-eq="${E(e.id)}" data-k="corr" inputmode="decimal" value="${E(e.corr)}" placeholder="0"></label><label>보정 사유<input data-eq="${E(e.id)}" data-k="why" value="${E(e.why)}" placeholder="예) 폴 높이 2 m 빼기"></label></div>
+<input class="memo" data-eq="${E(e.id)}" data-k="memo" value="${E(e.memo)}" placeholder="메모 (지향 방위, 일련번호, 설치 높이 등)">
+<div class="sum"><span class="sm">${E(e.unit!==e.name?'묶음: '+e.unit:'')}</span><button class="ghost" style="color:var(--ng)" data-edel="${E(e.id)}">목록에서 지우기</button></div></div></section>`}
+function eqDraw(){if(!PLAN)return;const cnt=k=>{const a=S.eq.filter(e=>e.kind===k);return a.length?a.filter(inc).length+'/'+a.length:''};
+const L=S.eq.filter(e=>e.kind===etab),inU=units().map(u=>`<span class="chip">${dot(u.kind)}${E(u.name)}${u.eqs.length>1?' ×'+u.eqs.length:''}</span>`).join('')+homes().map(h=>`<span class="chip">${dot('이륙 지점')}${E(h.name)}</span>`).join('');
+$('eqm').innerHTML=`<div class="seg" role="tablist">${ETABS.map(k=>`<button role="tab" data-etab="${E(k)}" aria-selected="${k===etab}">${dot(k)}${E(KL[k])}<b>${cnt(k)}</b></button>`).join('')}</div>`
++`<section class="card rise"><h2>이번 시험 장비</h2><div class="chips">${inU||'<span class="sm">아직 포함된 장비가 없습니다.</span>'}</div><p class="sm" style="margin:8px 0 0">${etab==='이륙 지점'?'드론 입력 고도 = 목표 해발 고도 − 이륙 지점 보정 고도. 선박이면 갑판, 지상이면 이륙장 지면.':'스위치로 이번 시험 포함 여부를 바꿉니다. 미포함 장비는 음영 처리되고, 시험 항목 선택과 장비위치 CSV에서 빠집니다.'}</p></section>`
++L.map(eqCard).join('')+`<div style="margin:10px 12px"><button class="addb" data-add="${E(etab)}">+ ${E(KL[etab])} 추가</button></div>`}
+function eqRefresh(){for(const e of S.eq){const n=$('en-'+e.id);if(n)n.innerHTML=enote(e)}head()}
+let addKind='';function addOpen(k){addKind=k;const same=units(true).filter(u=>u.kind===k),n=S.eq.filter(e=>e.kind===k).length+1,dn=k==='이륙 지점'?(n>1?'이륙 지점 '+n:'이륙 지점'):KL[k]+(n>1?' '+n:'');
+$('adh').textContent=KL[k]+' 추가';
+$('adf').innerHTML=`<label class="w2">이름<input id="a-name" value="${E(dn)}"></label>`+(k==='이륙 지점'||k==='기타'?'':`<label class="w2">묶음 (같은 장비의 패널이면 기존 장비 선택)<select id="a-unit"><option value="">새 장비로</option>${same.map(u=>`<option value="${E(u.name)}">${E(u.name)}에 패널 추가</option>`).join('')}</select></label><label>번호<input id="a-no" inputmode="numeric" value="${n}"></label><label>방향 (선택)<input id="a-dir" placeholder="예) 남"></label>`);
+ov('ad',true);setTimeout(()=>$('a-name').focus(),60)}
+function addDo(){const k=addKind,name=$('a-name').value.trim().replace(/\|/g,'/').slice(0,40);if(!name)return;const un=$('a-unit')?$('a-unit').value:'',no=$('a-no')?parseInt($('a-no').value,10):null,dir=$('a-dir')?$('a-dir').value.trim().slice(0,10):'';
+const unit=un||name,has=S.eq.some(e=>e.kind===k&&e.unit===unit);S.eq.push(newEq({kind:k,name,unit,no:isNaN(no)?null:no,dir,ref:!has}));lg('','장비 추가 '+name);save();ov('ad',false);eqDraw();head();toast(name+'을(를) 넣었습니다')}
+// ================= 시험 (DDM-REA: 시험 = 항목 여러 개, 회차 여러 번) =================
+const lib=(k,n)=>((PLAN.library||{})[k]||{})[n]||null;
+const tdef=t=>{const p=t.p||{},d={...p};d.alts=Array.isArray(d.alts)&&d.alts.length?d.alts:[{label:'',alt:null}];d.runs=Array.isArray(d.runs)&&d.runs.length?d.runs:['1회','2회','3회'];d.notes=d.notes||[];d.checks=d.checks||[];d.time=d.time||{};d.start=d.start||{};d.end=d.end||{};return d};
+const unitOf=x=>units(true).find(u=>u.kind===x.kind&&u.name===x.unit)||null;
+const baseU=t=>{const d=tdef(t);return(d.refUnit&&units(true).find(u=>u.name===d.refUnit))||unitOf(t.items.find(x=>x.kind==='레이더')||t.items[0])||units()[0]||null};
+const homeOf=t=>{const hs=homes();return hs.find(h=>h.id===t.home)||hs.find(h=>h.id===S.homeDef)||hs[0]||null};
+const okR=t=>t.rounds.filter(r=>r.st==='정상').length,running=t=>t.rounds.find(r=>r.st==='진행')||null,tdone=t=>t.st==='종료';
+const active=()=>S&&S.tests.find(t=>t.st==='진행')||null;
+const tname=t=>{const f=t.items[0];if(!f)return '(항목 없음)';const cat=DDMCAT[f.kind]||f.unit;return cat+'-'+f.item+(t.items.length>1?' 외 '+(t.items.length-1)+'개':'')};
+const tno=t=>t.no!=null?'시험 '+pad(t.no):'예정 '+(t.plan||'·');
+function calc(t,tr){const d=tdef(t),u=baseU(t),r=refEq(u),h=homeOf(t),rg=galt(r),hg=galt(h),rel=num(tr.alt);const msl=okN(rel)&&okN(rg)?Math.round((rg+rel)*10)/10:null,inp=okN(msl)&&okN(hg)?Math.round((msl-hg)*10)/10:null;
+const p=pos(r),brg=okN(num(tr.brg))?num(tr.brg):num(d.start.brg),sd=num(d.start.dist),eb=okN(num(tr.endBrg))?num(tr.endBrg):okN(num(d.end.brg))?num(d.end.brg):brg,ed=okN(num(tr.end))?num(tr.end):num(d.end.dist);
+return{u,rel,msl,inp,rg,hg,r,h,brg,sd,eb,ed,s:p&&okN(brg)&&okN(sd)?dest(p,brg,sd):null,e:p&&okN(eb)&&okN(ed)?dest(p,eb,ed):null}}
+function altH(t,tr){const c=calc(t,tr);return `<div class="alt">${E(tr.label?tr.label+' ':'')}${okN(c.inp)?c.inp+' m':okN(c.rel)?'?':'—'}<small>${okN(c.inp)?'드론 입력 (이륙 지점 기준)':okN(c.rel)?(okN(c.rg)?'이륙 지점 고도 없음':'장비 고도 없음')+' · 입력 고도 계산 불가':'고도 미정'}<br>${okN(c.msl)?'해발 '+c.msl+' · ':''}${okN(c.rel)&&c.u?E(c.u.name)+' 기준 '+c.rel:''}${okN(c.hg)?' · 이륙 '+E(c.h.name)+' '+c.hg:''}${okN(c.brg)?' · '+dirName(c.brg)+' '+c.brg+'°':''}</small></div>`}
+function pathH(t,d){const c=calc(t,d.alts[0]||{}),parts=[];if(okN(c.sd)||okN(c.ed))parts.push(`${okN(c.brg)?dirName(c.brg)+'('+c.brg+'°) ':''}${okN(c.sd)?c.sd+' km':'?'} → ${okN(c.ed)?c.ed+' km':'?'}${okN(c.eb)&&c.eb!==c.brg?' ('+c.eb+'°)':''}`);if(d.path)parts.push(d.path);
+const co=c.s||c.e?`<div class="co">${c.s?'시작 '+f6(c.s.lat)+', '+f6(c.s.lon):''}${c.s&&c.e?' · ':''}${c.e?'종료 '+f6(c.e.lat)+', '+f6(c.e.lon):''}${d.alts.length>1?' (첫 기체)':''}</div>`:(okN(c.sd)&&!pos(c.r)?'<div class="co w">기준 장비 위경도가 없어 시작·종료 좌표 계산 불가</div>':'');
+return (d.speed||parts.length?`<div class="sp"><b>${E(d.speed||'')}</b>${d.speed&&parts.length?' · ':''}${E(parts.join(' · '))}</div>`:'')+co}
+function rounds(t,d){const lab=i=>d.runs[i]||(i+1)+'회';let html='',ok=0;
+for(const [i,r] of t.rounds.entries()){const k=r.st==='정상'?lab(ok++):'';html+=`<div class="rd"><span class="n">${E(r.st==='정상'?k:r.st==='진행'?lab(ok):'무효')}</span><span class="t">${hms(r.s)}${r.e?' ~ '+hms(r.e)+' · '+dur(Date.parse(r.e)-Date.parse(r.s)):' ~ 진행 중'}</span><span class="s ${r.st==='정상'?'ok':r.st==='무효'?'inv':'run'}">${E(r.st)}</span><input data-rm="${E(t.id)}#${i}" value="${E(r.m||'')}" placeholder="${E(d.hint||'회차 메모')}" aria-label="회차 메모"></div>`}
+for(let i=ok+(running(t)?1:0);i<d.runs.length;i++)html+=`<div class="rd"><span class="n">${E(lab(i))}</span><span class="t">—</span><span class="s todo">대기</span></div>`;
+return `<div class="rounds">${html}</div>`}
+function card(t){const d=tdef(t),run=t.st==='진행',img=IMG['ts:'+t.id],ex=tdone(t)&&!open.has(t.id),hs=homes(),hm=homeOf(t);
+const chips=t.items.map(x=>{const u=unitOf(x),off=!u||!u.eqs.some(inc);return `<span class="chip ${off?'off':''}">${dot(x.kind)}${E(x.unit)} · ${E(x.item)}</span>`}).join('');
+const st=run?'<span class="tag run">진행 중</span>':tdone(t)?'<span class="tag ok">종료</span>':'<span class="tag">예정</span>';
+const top=`<h2><span class="mono">${E(tno(t))}</span> ${st}<span class="tag">정상 ${okR(t)}/${d.runs.length}</span>${(d.ks||[]).map(s=>`<span class="tag k">${E(s)}</span>`).join('')}</h2><div class="chips">${chips}</div>`+(d.time.start||d.desc?`<div class="tm">${E(d.time.start?d.time.start+'~'+(d.time.end||''):'')}${d.time.start&&d.desc?' · ':''}${E(d.desc||'')}</div>`:'');
+if(ex)return `<section class="card test ended rise" id="c-${E(t.id)}">${top}<div class="sum"><span>${hms(t.startedAt)} ~ ${hms(t.endedAt)} · 무효 ${t.rounds.filter(r=>r.st==='무효').length}회</span><button data-ex="${E(t.id)}">펼치기</button></div></section>`;
+return `<section class="card test ${run?'run':''} ${tdone(t)?'ended':''} rise" id="c-${E(t.id)}"><div class="top"><div>${top}<div class="row">이륙<select data-home="${E(t.id)}">${hs.length?hs.map(h=>`<option value="${E(h.id)}" ${hm===h?'selected':''}>${E(h.name)}${okN(galt(h))?' ('+galt(h)+' m)':''}</option>`).join(''):'<option>이륙 지점 없음</option>'}</select></div>
+<div class="alts ${d.alts.length>1?'m':''}">${d.alts.map(tr=>altH(t,tr)).join('')}</div>${pathH(t,d)}</div>${img?`<button class="fig" data-iv="ts:${E(t.id)}" aria-label="그림 크게 보기"><img src="${img}" alt=""></button>`:`<button class="fig add" data-ia="ts:${E(t.id)}">그림 추가<br>(절차서·지도)</button>`}</div>`
++(d.notes.length?'<ul>'+d.notes.map(s=>`<li>${E(s)}</li>`).join('')+'</ul>':'')
++d.checks.map((c,i)=>`<label class="chk"><input type="checkbox" data-c="${E(t.id)}#${i}" ${S.c[t.id+'#'+i]?'checked':''}>${E(c)}</label>`).join('')
++(t.memo?`<div class="tm">시험 메모: ${E(t.memo)}</div>`:'')+rounds(t,d)
++`<div class="btns">${t.st==='예정'?`<button class="bs" data-tstart="${E(t.id)}">시험 시작</button>`:''}${run?`<button data-tend="${E(t.id)}">시험 종료</button>`:''}${tdone(t)?`<button data-treopen="${E(t.id)}">다시 열기</button><button data-ex="${E(t.id)}">접기</button>`:''}<button class="ghost" data-tedit="${E(t.id)}">내용 편집</button></div></section>`}
+const tests=()=>{let a=S.tests;if(flt!=='all')a=a.filter(t=>t.items.some(x=>x.kind+'|'+x.unit===flt));return a};
+function draw(){head();if(!PLAN)return;const us=units();if(flt!=='all'&&!us.some(u=>u.key===flt))flt='all';
+$('flt').innerHTML=`<button role="tab" data-flt="all" aria-selected="${flt==='all'}">전체<b>${S.tests.length}</b></button>`+us.map(u=>`<button role="tab" data-flt="${E(u.key)}" aria-selected="${flt===u.key}">${dot(u.kind)}${E(u.name)}<b>${S.tests.filter(t=>t.items.some(x=>x.kind+'|'+x.unit===u.key)).length}</b></button>`).join('');
+const L=tests(),a=active(),todo=L.filter(t=>t.st==='예정'),done=L.filter(tdone);
+$('m').innerHTML=(!us.length?`<section class="card rise"><h2>장비를 먼저 넣으세요</h2><p class="sm">장비 탭에서 이번 시험 장비와 이륙 지점을 포함으로 두면, 여기서 장비별 시험 항목을 고를 수 있습니다.</p><div class="btns"><button data-tab="eq">장비 탭으로</button></div></section>`:'')
++(us.length?`<div class="newt"><button class="pri" id="tnew">+ 시험 시작 (항목 선택)</button></div>`:'')
++(a&&L.includes(a)?'<div class="lbl">진행 중</div>'+card(a):'')
++(todo.length?'<div class="lbl">예정 '+todo.length+'</div>'+todo.map(card).join(''):'')
++(done.length?'<div class="lbl">종료 '+done.length+'</div>'+done.map(card).join(''):'')
++(flt==='all'&&(PLAN.common||[]).length?(PLAN.common||[]).map((c,j)=>`<section class="card rise"><h2>${E(c.title)}</h2>${(c.notes||[]).length?'<ul>'+c.notes.map(s=>`<li>${E(s)}</li>`).join('')+'</ul>':''}${(c.checks||[]).map((x,i)=>`<label class="chk"><input type="checkbox" data-c="common#${j}#${i}" ${S.c['common#'+j+'#'+i]?'checked':''}>${E(x)}</label>`).join('')}</section>`).join(''):'');
+bar()}
+// 하단 회차 막대
+function bar(){const t=active(),on=!!(t&&PLAN&&tab==='test');$('act').className=on?'on':'';if(!t)return;const r=running(t),d=tdef(t);
+$('aw').textContent=tno(t)+' · '+tname(t)+' · 정상 '+okR(t)+'/'+d.runs.length;$('ld').className='live-dot'+(r?' on':'');
+$('ab').innerHTML=r?`<button class="be" data-rend="${E(t.id)}">회차 종료</button><button class="bi" data-rinv="${E(t.id)}">무효 종료</button>`:`<button class="bs" data-rstart="${E(t.id)}">회차 시작${okR(t)<d.runs.length?' · '+E(d.runs[okR(t)]):''}</button><button data-tend="${E(t.id)}" style="flex:.6">시험 종료</button>`;tickEl()}
+function tickEl(){const t=active(),el=$('el');if(!t){el.textContent='00:00';return}const r=running(t);el.className='mono'+(r?' live':'');el.textContent=r?dur(Date.now()-Date.parse(r.s)):t.rounds.length?'대기':'00:00'}
+function startTest(t){const a=active();if(a&&a!==t)return ask(tno(a)+'이(가) 진행 중입니다. 먼저 시험 종료를 눌러 주세요.',null);
+if(!t.items.some(x=>{const u=unitOf(x);return u&&u.eqs.some(inc)}))return ask('이 시험의 장비가 모두 미포함입니다. 장비 탭에서 포함으로 바꿔 주세요.',null);
+t.no=t.no!=null?t.no:Math.max(0,...S.tests.map(x=>x.no||0))+1;t.st='진행';t.startedAt=t.startedAt||iso(new Date());const s=t.startedAt.replace(/-/g,'').slice(2,8)+'_'+t.startedAt.slice(11,19).replace(/:/g,'');t.bin=pad(t.no)+'.'+s+'_'+tname(t).replace(/\//g,'-');
+lg(t.id,'시험 시작 '+tname(t));save();draw();go(t.id)}
+function endTest(t){const r=running(t);const fin=()=>{t.st='종료';t.endedAt=iso(new Date());lg(t.id,'시험 종료');save();draw()};
+if(r)return ask('회차가 아직 진행 중입니다.\n· 확인: 회차를 정상으로 끝내고 시험을 마칩니다.\n· 취소: 시험을 계속합니다.',()=>{r.e=iso(new Date());r.st='정상';lg(t.id,'회차 종료');fin()});fin()}
+function roundStart(t){if(running(t))return;t.rounds.push({s:iso(new Date()),e:'',st:'진행',m:''});lg(t.id,'회차 시작');save();draw();toast(tno(t)+' 회차 시작')}
+function roundEnd(t,st){const r=running(t);if(!r)return;r.e=iso(new Date());r.st=st;lg(t.id,st==='정상'?'회차 종료':'회차 무효');save();draw();toast((st==='정상'?'회차 종료 ':'무효 종료 ')+hms(r.e),()=>{r.e='';r.st='진행';lg(t.id,'회차 종료 취소');save();draw()})}
+const go=id=>{const e=$('c-'+id);if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'start'})};
+// 시험 항목 선택 창 (DDM-REA 시험 시작 창)
+function tsOpen(){const us=units(),hs=homes(),n=Math.max(0,...S.tests.map(x=>x.no||0))+1;$('tsn').textContent='시험 '+pad(n);
+$('tsg').innerHTML=us.map(u=>{const its=[...(CATALOG[u.kind]||[]),...Object.keys((PLAN.library||{})[u.kind]||{}).filter(x=>!(CATALOG[u.kind]||[]).includes(x))];
+return `<div class="grp"><h4>${dot(u.kind)}${E(u.name)} <span class="sm">${E(KL[u.kind])}${u.eqs.length>1?' · '+u.eqs.length+'개 묶음':''}</span></h4><div class="opts">${its.map(n2=>`<label><input type="checkbox" data-ts="${E(u.kind)}|${E(u.name)}|${E(n2)}"><span>${E(n2)}${lib(u.kind,n2)?'<small>계획 내용 있음</small>':''}</span></label>`).join('')}<label><input type="checkbox" data-tsc="${E(u.kind)}|${E(u.name)}"><span>직접 입력</span></label></div><input data-tsci="${E(u.kind)}|${E(u.name)}" placeholder="시험 항목 직접 입력" style="display:none;width:100%;margin-top:4px;padding:7px"></div>`}).join('');
+$('tsh2').innerHTML=hs.length?hs.map(h=>`<option value="${E(h.id)}" ${h.id===S.homeDef?'selected':''}>${E(h.name)}</option>`).join(''):'<option value="">이륙 지점 없음</option>';$('tsm').value='';tsCount();ov('ts',true)}
+function tsSel(){const a=[...document.querySelectorAll('[data-ts]:checked')].map(b=>{const [kind,unit,...r]=b.dataset.ts.split('|');return{kind,unit,item:r.join('|')}});
+for(const b of document.querySelectorAll('[data-tsc]:checked')){const [kind,unit]=b.dataset.tsc.split('|'),v=document.querySelector(`[data-tsci="${CSS.escape(b.dataset.tsc)}"]`).value.trim().slice(0,40);if(v)a.push({kind,unit,item:v})}return a}
+function tsCount(){const n=tsSel().length;$('tsc').textContent='선택한 항목 '+n+'개'+(n>1?' · 동시 진행':'');$('tso').disabled=!n;for(const l of document.querySelectorAll('#tsg label'))l.classList.toggle('on',l.querySelector('input').checked)}
+function tsDo(){const items=tsSel();if(!items.length)return;const f=items.find(x=>x.kind==='레이더')||items[0],lb=lib(f.kind,f.item)||items.map(x=>lib(x.kind,x.item)).find(Boolean)||{};
+const t={id:'t'+uid(),plan:null,no:null,items,p:pick(lb,P_KEYS),home:$('tsh2').value,memo:$('tsm').value.trim(),st:'예정',rounds:[]};if($('tsh2').value)S.homeDef=$('tsh2').value;S.tests.push(t);lg(t.id,'시험 만들기 '+tname(t));ov('ts',false);startTest(t)}
+// 시험 내용 편집 창
+let edT=null;function edOpen(id){const t=S.tests.find(x=>x.id===id);if(!t)return;edT=t;const d=tdef(t);
+const tl=d.alts.map(x=>[x.label||'',x.alt==null?'':x.alt,x.brg==null?'':x.brg,x.end==null?'':x.end].join(', ').replace(/(, )+$/,'')).join('\n');
+$('edh').textContent=tno(t)+' · '+tname(t);
+$('edf').innerHTML=`<label>시작 시각<input id="d-ts" placeholder="09:00" value="${E(d.time.start||'')}"></label><label>종료 시각<input id="d-te" placeholder="09:30" value="${E(d.time.end||'')}"></label>
+<label class="w2">기체·고도 (한 줄에 한 기체: 이름, 기준 장비 위 고도 m, 방위°, 종료 거리 km — 뒤 둘은 생략 가능)<textarea id="d-al" rows="3" placeholder="예) A, 150&#10;B, 90, 162">${E(tl)}</textarea></label>
+<label>시작 방위 (°, 기준 장비에서)<input id="d-sb" inputmode="decimal" value="${E(d.start.brg==null?'':d.start.brg)}" placeholder="180"></label><label>시작 거리 (km)<input id="d-sd" inputmode="decimal" value="${E(d.start.dist==null?'':d.start.dist)}" placeholder="4.8"></label>
+<label>종료 방위 (°, 비우면 시작과 같음)<input id="d-eb" inputmode="decimal" value="${E(d.end.brg==null?'':d.end.brg)}"></label><label>종료 거리 (km)<input id="d-ed" inputmode="decimal" value="${E(d.end.dist==null?'':d.end.dist)}" placeholder="0.3"></label>
+<label>속도<input id="d-sp" value="${E(d.speed||'')}" placeholder="10 m/s"></label><label>회차 이름 (쉼표로)<input id="d-ru" value="${E(d.runs.join(', '))}"></label>
+<label class="w2">고도·위치 기준 장비<select id="d-ru2">${units(true).map(v=>`<option value="${E(v.name)}" ${baseU(t)&&baseU(t).key===v.key?'selected':''}>${E(v.name)}</option>`).join('')}</select></label>
+<label class="w2">경로 보충 설명<input id="d-pa" value="${E(d.path||'')}" placeholder="예) 3회차만 130° 방향 1.5 km로 이탈"></label>
+<label>회차 메모 안내<input id="d-hi" value="${E(d.hint||'')}" placeholder="예) 탐지 거리 km"></label><label>KS 항목 번호<input id="d-ks" value="${E((d.ks||[]).join(', '))}" placeholder="예) 6.1.3"></label>
+<label class="w2">설명<input id="d-de" value="${E(d.desc||'')}" placeholder="예) 기체 B · 1번 이륙 3회 왕복"></label>
+<label class="w2">참고 사항 (한 줄에 하나)<textarea id="d-no" rows="3">${E(d.notes.join('\n'))}</textarea></label><label class="w2">체크 항목 (한 줄에 하나)<textarea id="d-ch" rows="2">${E(d.checks.join('\n'))}</textarea></label>`;ov('ed',true)}
+function edSave(){const t=edT;if(!t)return;const v=i=>$(i).value.trim(),nb=i=>{const x=num(v(i));return okN(x)?x:null},lines=i=>v(i).split(/\n/).map(s=>s.trim()).filter(Boolean);
+for(const x of ['d-ts','d-te'])if(v(x)&&!/^\d\d:\d\d$/.test(v(x)))return ask('시각은 09:00처럼 넣어 주세요.',null);
+const alts=lines('d-al').map(l=>{const p=l.split(',').map(s=>s.trim());const o={label:p[0]||'',alt:okN(num(p[1]))?num(p[1]):null};if(okN(num(p[2])))o.brg=num(p[2]);if(okN(num(p[3])))o.end=num(p[3]);return o});
+t.p={...t.p,time:{start:v('d-ts'),end:v('d-te')},alts:alts.length?alts:[{label:'',alt:null}],start:{brg:nb('d-sb'),dist:nb('d-sd')},end:{brg:nb('d-eb'),dist:nb('d-ed')},speed:v('d-sp'),runs:v('d-ru').split(',').map(s=>s.trim()).filter(Boolean),refUnit:v('d-ru2'),path:v('d-pa'),hint:v('d-hi'),ks:v('d-ks').split(',').map(s=>s.trim()).filter(Boolean),desc:v('d-de'),notes:lines('d-no'),checks:lines('d-ch')};
+t.edited=true;lg(t.id,'시험 내용 편집');save();ov('ed',false);draw()}
+// ================= 그림 =================
+const toUrl=d=>{try{const [h,b]=d.split(','),bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:h.slice(5,h.indexOf(';'))}))}catch(e){return ''}};
+const ik=k=>'fs3:img:'+PLAN.id+':'+k,ikp=(id,k)=>'fs3:img:'+id+':'+k;
+async function loadImgs(){const my=++imgTok;for(const k in IMG){URL.revokeObjectURL(IMG[k]);delete IMG[k];delete IMD[k]}if(!PLAN||!idb)return;const keys=[...S.eq.map(e=>'eq:'+e.id),...S.tests.map(t=>'ts:'+t.id)];
+for(const k of keys){let v=await iGet(ik(k));if(my!==imgTok)return;if(!v&&k.startsWith('ts:')){const t=S.tests.find(x=>'ts:'+x.id===k);if(t&&t.plan)v=await iGet(ik('plan:'+t.plan))}if(typeof v==='string'&&v.startsWith('data:image/')){IMD[k]=v;IMG[k]=toUrl(v)}}if(PLAN){eqDraw();draw()}}
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+// ================= 상태 표시·탭 =================
+function stat(){const e=$('sv');if(!PLAN){e.textContent='';return}const ok=okL||okI;e.className=S.u&&!ok?'bad':'';e.textContent=(!S.u?'아직 기록 없음':(ok?'휴대폰에 저장됨 ':'저장 안 됨: 글로 복사해서 따로 보관하세요 ')+clk(S.u))+(navigator.onLine?'':' · 오프라인');
+$('undo').style.display=S.old?'':'none';const k=(S.n||0)-(S.sentN||0);$('bk').textContent=S.sent?'마지막 보내기 '+clk(S.sent)+(k>0?' · 그 뒤 변경 '+k+'건':' · 이후 변경 없음'):'아직 보낸 적 없음. 시험이 끝나면 현장 기록 보내기로 PC에 전달하세요.'}
+function head(){if(!PLAN)return;let T=0,n=0;for(const t of S.tests){const d=tdef(t);T+=d.runs.length;n+=Math.min(okR(t),d.runs.length)}
+$('cnt').textContent='정상 '+n+' / '+T+'회';$('pg').style.width=(T?n/T*100:0)+'%';const us=units(),hs=homes();$('hsub').textContent=(us.map(u=>u.name).join(' · ')||'장비 없음')+(hs.length?' · 이륙 '+hs.length:'');
+const w=[];if(!hs.length&&us.length)w.push('이륙 지점이 없어 드론 입력 고도를 계산하지 못합니다.');const miss=us.filter(u=>!okN(galt(refEq(u)))).map(u=>u.name);if(miss.length)w.push(miss.join(', ')+' RTK 고도 없음');
+$('msg').innerHTML=w.map(s=>`<span class="warn">${E(s)}</span>`).join('')}
+function setTab(t){tab=t;try{localStorage.setItem('fs3:tab:'+PLAN.id,t)}catch(e){}tabs();if(t==='test')draw();if(t==='eq')eqDraw();scrollTo(0,0)}
+function tabs(){const has=!!PLAN,i=['eq','test','rec'].indexOf(tab);$('tabs').style.display=has?'':'none';for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-selected',String(b.dataset.tab===tab));$('tabi').style.transform=`translateX(calc(${i*100}% + ${i*3}px))`;
+$('tm').style.display=has&&tab==='test'?'':'none';$('eqm').style.display=has&&tab==='eq'?'':'none';$('rec').style.display=has&&tab==='rec'?'':'none';bar()}
+function show(){$('pb').innerHTML=PLAN?E(PLAN.title)+(PLAN.date?' <small>'+E(PLAN.date)+'</small>':'')+' ▾':'계획 추가 ▾';tabs();
+if(!PLAN){$('cnt').textContent='';$('hsub').textContent='';$('pg').style.width='0';$('msg').innerHTML='';$('eqm').innerHTML='';$('flt').innerHTML='';$('tm').style.display='';
+$('m').innerHTML=`<section class="card rise"><h2>시험 계획을 넣어 주세요</h2><ul><li>위쪽 <b>계획 추가</b>에서 계획 파일(.json)을 고르거나, <b>빈 계획으로 시작</b>을 눌러 현장에서 장비와 시험을 직접 넣습니다.</li><li>한 번 넣으면 인터넷 없이도 열립니다.</li><li>아이폰은 Safari 공유 → <b>홈 화면에 추가</b>로 앱처럼 쓰세요.</li></ul><div class="btns"><button id="demo">예시 계획으로 연습해 보기</button></div></section>`;stat();return}
+eqDraw();draw();stat()}
+// ================= 내보내기 =================
+function eqCsv(){const qt=v=>/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v,rows=[['장비','번호','방향','위도','경도','고도_m','고도기준','측정일','비고','묶음']];
+for(const e of S.eq){if(!KINDS.includes(e.kind)||!inc(e))continue;const p=pos(e),g=galt(e),c=corr(e);
+rows.push([e.kind,String(e.no!=null?e.no:1),e.dir||'',p?String(p.lat):'',p?String(p.lon):'',okN(g)?String(g):'',p||okN(g)?aref(e):'',p||okN(g)?(e.at||'').slice(0,10):'',['현장진행표',e.name,okN(rtk(e))&&okN(c)&&c!==0?`RTK ${rtk(e)} 보정 ${c>0?'+':''}${c} (${e.why||'사유 없음'})`:'',e.memo].filter(Boolean).join(' / '),e.unit])}
+return '\uFEFF'+rows.map(r=>r.map(x=>qt(String(x))).join(',')).join('\r\n')+'\r\n'}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})(),crc=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){const enc=new TextEncoder(),parts=[],cen=[],d=new Date(),dt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();let off=0;
+for(const [n,data] of files){const nb=enc.encode(n),c=crc(data),h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,c,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);parts.push(new Uint8Array(h.buffer),nb,data);
+const ce=new DataView(new ArrayBuffer(46));ce.setUint32(0,0x02014b50,true);ce.setUint16(4,20,true);ce.setUint16(6,20,true);ce.setUint16(8,0x0800,true);ce.setUint16(12,dt,true);ce.setUint16(14,dd,true);ce.setUint32(16,c,true);ce.setUint32(20,data.length,true);ce.setUint32(24,data.length,true);ce.setUint16(28,nb.length,true);ce.setUint32(42,off,true);cen.push(new Uint8Array(ce.buffer),nb);off+=30+nb.length+data.length}
+const cs=cen.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
+const b64=d=>{const bin=atob(d.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+function photoNames(){const m={};let i=0;for(const k of Object.keys(IMD).sort()){const ext=/^data:image\/png/.test(IMD[k])?'png':'jpg';m[k]=k.startsWith('eq:')?'photos/eq_'+k.slice(3).replace(/[^\w.-]/g,'_')+'.'+ext:'photos/fig_'+pad(++i)+'.'+ext}return m}
+function json(){const PN=photoNames(),o=origin(),st={...S};delete st.old;
+const eq=S.eq.map(e=>{const p=pos(e);return{id:e.id,kind:e.kind,name:e.name,unit:e.unit,no:e.no,dir:e.dir||null,ref:!!e.ref,included:inc(e),lat:p?p.lat:null,lon:p?p.lon:null,rtkAlt:okN(rtk(e))?rtk(e):null,corr:okN(corr(e))?corr(e):null,corrWhy:e.why||null,alt:galt(e),altRef:aref(e),raw:{lat:e.lat,lon:e.lon,alt:e.alt,corr:e.corr},enteredAt:e.at||null,memo:e.memo,photoFile:PN['eq:'+e.id]||null,
+fromOrigin:p&&o&&o.id!==e.id?(g=>({origin:o.id,distM:Math.round(g.d*10)/10,bearingDeg:Math.round(g.b*10)/10}))(geo(pos(o),p)):null}});
+const ts=S.tests.map(t=>{const d=tdef(t),u=baseU(t),r=refEq(u),h=homeOf(t);return{id:t.id,no:t.no,planNo:t.plan,name:tname(t),ddmBinName:t.bin||null,status:t.st,startedAt:t.startedAt||null,endedAt:t.endedAt||null,
+items:t.items.map(x=>({kind:x.kind,unit:x.unit,item:x.item,ddmCategory:DDMCAT[x.kind]||x.unit})),ks:d.ks||[],refUnit:u?u.name:null,refEquipment:r?r.id:null,home:h?h.id:null,homeAlt:galt(h),time:d.time,speed:d.speed||null,path:d.path||null,desc:d.desc||null,memo:t.memo||null,
+tracks:d.alts.map(tr=>{const c=calc(t,tr);return{label:tr.label||'',relAlt:okN(c.rel)?c.rel:null,mslAlt:c.msl,inputAlt:c.inp,startBrg:okN(c.brg)?c.brg:null,startDistKm:okN(c.sd)?c.sd:null,endBrg:okN(c.eb)?c.eb:null,endDistKm:okN(c.ed)?c.ed:null,start:c.s,end:c.e}}),
+plannedRuns:d.runs,rounds:(()=>{let k=0;return t.rounds.map((r,i)=>({index:i+1,label:r.st==='정상'?(d.runs[k++]||k+'회'):null,start:r.s,end:r.e||null,status:r.st,memo:r.m||''}))})(),
+figureFile:PN['ts:'+t.id]||null,fromPlan:!!t.plan,edited:!!t.edited,checks:d.checks.map((c,i)=>({label:c,done:!!S.c[t.id+'#'+i]}))}});
+return JSON.stringify({schema:'field-record/4',plan:{id:PLAN.id,title:PLAN.title,date:PLAN.date||null,schema:PLAN.schema},exportedAt:iso(new Date()),altitudeRule:'mslAlt = 기준 장비 보정 고도 + relAlt, inputAlt = mslAlt − 이륙 지점 보정 고도, 보정 고도 = RTK 고도 + 수동 보정',
+equipment:eq,tests:ts,common:(PLAN.common||[]).map((c,j)=>({title:c.title,checks:(c.checks||[]).map((x,i)=>({label:x,done:!!S.c['common#'+j+'#'+i]}))})),photos:PN,log:S.log,state:st},null,1)}
+function text(){const l=[PLAN.title+' 기록 ('+iso(new Date()).slice(0,16).replace('T',' ')+')','','[장비]'];for(const e of S.eq){const g=galt(e),c=corr(e);l.push('- '+(inc(e)?'':'(미포함) ')+e.name+' ('+etag(e)+'): '+(e.lat||'-')+', '+(e.lon||'-')+', '+(okN(g)?g+' m':'-')+(okN(c)&&c!==0?' (RTK '+rtk(e)+' 보정 '+c+': '+(e.why||'')+')':'')+(e.memo?' / '+e.memo:''))}
+for(const t of S.tests){const d=tdef(t);l.push('','['+tno(t)+'] '+tname(t)+' · '+t.st+(t.bin?' · '+t.bin:''),'  항목: '+t.items.map(x=>x.unit+' '+x.item).join(', '),'  입력 고도: '+d.alts.map(tr=>{const c=calc(t,tr);return(tr.label?tr.label+' ':'')+(okN(c.inp)?c.inp+' m':'-')}).join(', '));
+let k=0;for(const r of t.rounds)l.push('- '+(r.st==='정상'?(d.runs[k++]||k+'회'):r.st)+': '+hms(r.s)+' ~ '+(r.e?hms(r.e):'진행 중')+(r.m?' / '+r.m:''));d.checks.forEach((c,i)=>l.push('- ['+(S.c[t.id+'#'+i]?'v':' ')+'] '+c))}return l.join('\n')}
+const stamp=()=>{const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())};
+function bundle(){const enc=new TextEncoder(),PN=photoNames(),f=[['field_record.json',enc.encode(json())],['equipment_positions.csv',enc.encode(eqCsv())],['record.txt',enc.encode(text())]];for(const k of Object.keys(PN))f.push([PN[k],b64(IMD[k])]);return zip(f)}
+async function share(s,n,b,lab,after){const ty=s instanceof Blob?s.type:'application/json';try{const f=new File([s],n,{type:ty});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});after&&after();return}}catch(e){if(e&&e.name==='AbortError')return}
+try{const a=document.createElement('a');a.href=URL.createObjectURL(s instanceof Blob?s:new Blob([s],{type:ty}));a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);after&&after();toast('파일로 저장했습니다: '+n);return}catch(e){}
+if(s instanceof Blob)return ask('이 브라우저에서는 파일을 보낼 수 없습니다. JSON 복사를 쓰세요.',null);cp(b,s,lab);after&&after()}
+const sent=()=>{S.sent=Date.now();S.sentN=S.n||0;const j=JSON.stringify(S);okL=lsSet(KEY,j);iPut(KEY,j);stat()};
+// ================= 대화상자·알림 =================
+const ov=(id,on)=>$(id).classList.toggle('on',on);
+let yes=null;function ask(m,fn,box){$('dm').textContent=m;$('dt').style.display=box?'':'none';$('dt').value='';$('yes').style.display=fn||box?'':'none';$('no').textContent=fn||box?'취소':'확인';ov('dlg',true);yes=fn;if(box)setTimeout(()=>$('dt').focus(),60)}
+let tt=0,tundo=null;function toast(m,u){$('tm2').textContent=m;tundo=u;$('tu').style.display=u?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{$('toast').classList.remove('on');tundo=null},5000)}
+const bak=()=>{const o={...S};delete o.old;return o};
+function cp(b,s,lab){const o=$('out');o.value=s;o.style.display='block';o.focus();o.select();o.setSelectionRange(0,s.length);let y=false;try{y=document.execCommand('copy')}catch(x){}try{navigator.clipboard.writeText(s).then(()=>b.textContent='복사했습니다',()=>{})}catch(x){}b.textContent=y?'복사했습니다':'아래 글을 길게 눌러 복사';setTimeout(()=>b.textContent=lab,2500)}
+let wl=null,wantW=false;async function wake(on){wantW=on;try{if(on){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;wb()})}else if(wl){await wl.release();wl=null}}catch(e){wantW=false;toast('이 브라우저는 화면 꺼짐 방지를 지원하지 않습니다.')}wb()}
+const wb=()=>{$('wake').textContent=wl?'화면 꺼짐 방지 켜짐':'화면 꺼짐 방지'};
+function plist(){const ids=Object.keys(P.list).sort((a,b)=>(P.list[b].date||'').localeCompare(P.list[a].date||''));
+$('plist').innerHTML=ids.length?ids.map(id=>{const p=P.list[id];return `<div class="pl ${id===P.cur?'cur':''}"><span>${E(p.title)}${p.date?' · '+E(p.date):''}</span><button data-pu="${E(id)}">${id===P.cur?'사용 중':'열기'}</button><button class="ghost" style="color:var(--ng)" data-pdel="${E(id)}">삭제</button></div>`}).join(''):'<p class="sm">아직 계획이 없습니다.</p>'}
+function addPlan(p){const er=norm(p);if(er)return ask('계획을 넣지 못했습니다.\n'+er,null);
+const ok=async()=>{const im=[];for(const e of p.equipment||[])if(typeof e.img==='string'&&e.img.startsWith('data:image/'))im.push(['eq:'+e.id,e.img]);(p.tests||[]).forEach((t,i)=>{if(typeof t.img==='string'&&t.img.startsWith('data:image/'))im.push(['plan:'+(i+1),t.img])});
+if(im.length&&!idb)return ask('이 브라우저에서는 그림을 저장할 수 없습니다.',null);for(const [k,v] of im)if(!await iPutP(ikp(p.id,k),v))return ask('그림을 저장하지 못했습니다. 저장 공간을 확인해 주세요.',null);
+for(const e of p.equipment||[])delete e.img;for(const t of p.tests||[])delete t.img;P.list[p.id]=p;P.cur=p.id;saveP();ov('pd',false);use(p.id)};
+P.list[p.id]?ask('같은 id('+p.id+')의 계획이 있습니다. 새 내용으로 바꿀까요?\n현장 기록(장비·시험·회차)은 그대로 둡니다.',ok):ok()}
+// 현재 계획 + 현장에서 고친 장비·시험. img=false면 그림·library를 뺀다(공유 링크용)
+function curPlan(img){const p=clone(PLAN);if(!img)delete p.library;p.equipment=S.eq.map(e=>({id:e.id,kind:e.kind,name:e.name,unit:e.unit,no:e.no,dir:e.dir,ref:e.ref,include:inc(e),img:img?IMD['eq:'+e.id]:undefined}));
+p.tests=S.tests.map(t=>({...clone(t.p||{}),items:t.items,home:t.home||undefined,img:img?IMD['ts:'+t.id]:undefined}));return p}
+// 공유 링크 <앱 주소>#p=<base64url(deflate-raw(JSON))>. # 뒤는 서버로 가지 않는다
+const canLink=()=>typeof CompressionStream==='function'&&typeof DecompressionStream==='function',OLD='이 브라우저는 계획 링크를 지원하지 않습니다. iOS 16.4 이상(또는 최신 Chrome)으로 업데이트해 주세요.';
+const flate=(u,T)=>{const c=new T('deflate-raw'),w=c.writable.getWriter();w.write(u).catch(()=>{});w.close().catch(()=>{});return new Response(c.readable)};
+async function mkLink(p){const u=new Uint8Array(await flate(new TextEncoder().encode(JSON.stringify(p)),CompressionStream).arrayBuffer());let s='';for(const x of u)s+=String.fromCharCode(x);
+return location.href.split('#')[0]+'#p='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function fromLink(s){const m=/#p=([\w-]+)/.exec(s);if(!m)return false;if(!canLink()){ask(OLD,null);return true}let p=null;
+try{p=js(await flate(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),DecompressionStream).text())}catch(e){}
+p?addPlan(p):ask('링크에서 계획을 읽지 못했습니다. 링크가 끝까지 복사됐는지 확인해 주세요.',null);return true}
+// 주소의 #p= 를 지우고(새로고침 때 다시 넣지 않게) 계획으로 넣는다
+function hashPlan(){const h=location.hash;if(!h.startsWith('#p='))return;history.replaceState(null,'',location.pathname+location.search);fromLink(h)}
+// ================= 입력 처리 =================
+let iT='';
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
+if(b.id==='no'){ov('dlg',false);yes=null;return}if(b.id==='yes'){const f=yes;yes=null;ov('dlg',false);if(f)f();return}
+if(b.id==='tu'){const u=tundo;tundo=null;$('toast').classList.remove('on');if(u)u();return}
+if(b.id==='pb'){plist();ov('pd',true);return}if(b.id==='pclose'){ov('pd',false);return}
+if(b.id==='pfile'){$('fi').value='';$('fi').click();return}
+if(b.id==='ppaste')return ask('계획 JSON 또는 공유 링크를 붙여 넣으세요.',()=>{const v=$('dt').value;/^\s*\{/.test(v)?addPlan(js(v)):fromLink(v).then(l=>l||addPlan(js(v)))},1);
+if(b.id==='pnew')return ask('새 시험 이름을 넣으세요. (예: 12.23 지상 시험)',()=>{const t=$('dt').value.trim().slice(0,60);if(!t)return;const d=iso(new Date()).slice(0,10);addPlan({schema:'field-plan/3',id:'p'+d.replace(/-/g,'').slice(2)+'_'+uid().slice(-4),title:t,date:d,equipment:[],library:{},tests:[]})},1);
+if(b.id==='demo')return addPlan(clone(DEMO));
+if(b.id==='pexp'){if(!PLAN)return ask('열려 있는 계획이 없습니다.',null);return share(JSON.stringify(curPlan(1),null,1),PLAN.id+'_계획_'+stamp()+'.json',b,'현재 계획 보내기')}
+if(b.id==='plink'){if(!PLAN)return ask('열려 있는 계획이 없습니다.',null);if(!canLink())return ask(OLD,null);
+mkLink(curPlan()).then(u=>{ask('공유 링크 '+u.length.toLocaleString()+'자 (그림 제외). [확인]을 누르면 복사합니다.'+(u.length>8000?'\n⚠ 8,000자를 넘습니다. 메신저에서 잘릴 수 있으니 받은 쪽에서 열리는지 확인하거나 "현재 계획 보내기"(파일)를 쓰세요.':''),()=>{
+const t=$('dt');t.value=u;t.select();let y=false;try{y=document.execCommand('copy')}catch(x){}toast(y?'링크를 복사했습니다':'복사하지 못했습니다. 다시 열어 글을 길게 눌러 복사하세요.');try{navigator.clipboard.writeText(u).then(()=>toast('링크를 복사했습니다'),()=>{})}catch(x){}},1);$('dt').value=u});return}
+if(a.pu){P.cur=a.pu;saveP();ov('pd',false);use(a.pu);return}
+if(a.pdel)return ask('"'+P.list[a.pdel].title+'" 계획을 지울까요?\n이 계획의 기록도 휴대폰에서 지워집니다. 먼저 기록을 보내 두세요.',()=>{const id=a.pdel;delete P.list[id];try{localStorage.removeItem('fs3:rec:'+id)}catch(x){}iDel('fs3:rec:'+id);if(P.cur===id){P.cur='';PLAN=null}saveP();plist();show()});
+if(a.tab){if(PLAN)setTab(a.tab);return}
+if(!PLAN)return;
+if(b.id==='ivx'){ov('iv',false);return}if(b.id==='adx'){ov('ad',false);return}if(b.id==='ado')return addDo();if(b.id==='edx'){ov('ed',false);return}if(b.id==='edo')return edSave();if(b.id==='tsx'){ov('ts',false);return}if(b.id==='tso')return tsDo();
+if(a.etab){etab=a.etab;eqDraw();return}
+if(a.add)return addOpen(a.add);
+if(a.inc){const x=S.eq.find(z=>z.id===a.inc);x.inc=!inc(x);lg('eq:'+x.id,x.inc?'포함':'미포함');save();const c=$('e-'+x.id);if(c){c.classList.toggle('off',!x.inc);b.setAttribute('aria-checked',String(x.inc));c.querySelector('.swl').textContent=x.inc?'포함':'미포함'}setTimeout(eqDraw,220);head();return}
+if(a.edel){const x=S.eq.find(z=>z.id===a.edel);return ask('"'+x.name+'"을(를) 목록에서 지울까요?\n입력한 위치와 사진도 지워집니다. 이번 시험에서만 빼려면 스위치로 미포함을 쓰세요.',()=>{const u=ukey(x);S.eq=S.eq.filter(z=>z.id!==x.id);if(x.ref){const n=S.eq.find(z=>ukey(z)===u);if(n)n.ref=true}iDel(ik('eq:'+x.id));lg('','장비 지우기 '+x.name);save();eqDraw();head()})}
+if(a.flt){flt=a.flt;draw();scrollTo(0,0);return}
+if(b.id==='tnew')return tsOpen();
+if(a.tstart)return startTest(S.tests.find(t=>t.id===a.tstart));
+if(a.tend)return endTest(S.tests.find(t=>t.id===a.tend));
+if(a.treopen){const t=S.tests.find(x=>x.id===a.treopen),act=active();if(act)return ask(tno(act)+'이(가) 진행 중입니다. 먼저 시험 종료를 눌러 주세요.',null);t.st='진행';t.endedAt='';open.delete(t.id);lg(t.id,'시험 다시 열기');save();draw();return}
+if(a.rstart)return roundStart(S.tests.find(t=>t.id===a.rstart));
+if(a.rend)return roundEnd(S.tests.find(t=>t.id===a.rend),'정상');
+if(a.rinv)return ask('이 회차를 무효로 끝낼까요? 정상 회차 수에 넣지 않습니다.',()=>roundEnd(S.tests.find(t=>t.id===a.rinv),'무효'));
+if(a.tedit)return edOpen(a.tedit);
+if(a.ex){open.has(a.ex)?open.delete(a.ex):open.add(a.ex);draw();return go(a.ex)}
+if(a.ia){if(!idb)return ask('이 브라우저에서는 그림을 저장할 수 없습니다.',null);iT=a.ia;$('ii').value='';$('ii').click();return}
+if(a.iv){iT=a.iv;$('ivi').src=IMG[a.iv];ov('iv',true);return}
+if(b.id==='ivc'){ov('iv',false);$('ii').value='';$('ii').click();return}
+if(b.id==='ivd'){const k=iT;return ask('이 그림을 지울까요?',()=>{iDel(ik(k));if(IMG[k])URL.revokeObjectURL(IMG[k]);delete IMG[k];delete IMD[k];lg(k,'그림 삭제');save();ov('iv',false);eqDraw();draw()})}
+if(b.id==='copy')cp(b,text(),'글로 복사');
+else if(b.id==='jcopy')cp(b,json(),'JSON 복사');
+else if(b.id==='send')share(bundle(),PLAN.id+'_field_'+stamp()+'.zip',b,'현장 기록 보내기 (zip)',sent);
+else if(b.id==='wake')wake(!wl);
+else if(b.id==='load')ask('보낸 기록의 field_record.json 내용(또는 JSON 복사 내용)을 붙여 넣으세요. 지금 기록은 바뀝니다.',()=>{const o=js($('dt').value),st=o&&parse(JSON.stringify(o.state||{}));if(!st||!o.plan||o.plan.id!==PLAN.id)return ask('이 계획('+PLAN.id+')의 기록 JSON이 아닙니다.',null);st.old=bak();st.u=S.u;st.n=S.n;st.log=S.log;S=st;lg('','불러오기');save();show()},1);
+else if(b.id==='reset')ask('모든 시험의 회차 기록을 지울까요? (장비 구성과 시험 목록은 남습니다)',()=>{const old=bak();for(const t of S.tests){t.rounds=[];t.st='예정';t.no=null;t.startedAt='';t.endedAt='';t.bin=''}S.c={};S.old=old;lg('','회차 기록 지우기');save();$('out').style.display='none';draw()});
+else if(b.id==='undo')ask('바뀌기 전 기록으로 되돌릴까요?',()=>{const u=S.u,lo=S.log,n=S.n;S=S.old;S.u=u;S.log=lo;S.n=n;lg('','되돌리기');save();show()})});
+$('ii').addEventListener('change',async()=>{const f=$('ii').files[0],k=iT;if(!f||!PLAN||!k)return;let d;try{d=await shrink(f)}catch(e){return ask('그림을 읽지 못했습니다. JPG나 PNG로 다시 골라 주세요.',null)}
+if(!await iPutP(ik(k),d))return ask('그림을 저장하지 못했습니다. 저장 공간을 확인해 주세요.',null);if(IMG[k])URL.revokeObjectURL(IMG[k]);IMD[k]=d;IMG[k]=toUrl(d);lg(k,'그림 변경');save();eqDraw();draw();toast('그림을 넣었습니다')});
+$('fi').addEventListener('change',()=>{const f=$('fi').files[0];if(!f)return;const r=new FileReader();r.onload=()=>addPlan(js(String(r.result).replace(/^\uFEFF/,'')));r.onerror=()=>ask('파일을 읽지 못했습니다.',null);r.readAsText(f)});
+document.addEventListener('input',e=>{const t=e.target,a=t.dataset;if(a.ts||a.tsc){if(a.tsc){const i=document.querySelector(`[data-tsci="${CSS.escape(a.tsc)}"]`);i.style.display=t.checked?'':'none';if(t.checked)i.focus()}tsCount();return}if(a.tsci){tsCount();return}
+if(!PLAN)return;
+if(a.eq){const x=S.eq.find(z=>z.id===a.eq);if(!x)return;x[a.k]=t.value;if(['lat','lon','alt','corr'].includes(a.k))x.at=iso(new Date());save();eqRefresh()}
+else if(a.rm){const [id,i]=a.rm.split('#'),r=S.tests.find(x=>x.id===id).rounds[+i];r.m=t.value;save()}
+else if(a.c){S.c[a.c]=t.checked;lg(a.c,t.checked?'체크':'체크 해제');save()}
+else if(a.home){const x=S.tests.find(z=>z.id===a.home);x.home=t.value;S.homeDef=t.value;lg(x.id,'이륙 지점 '+t.value);save();draw()}
+else if(a.ref){const x=S.eq.find(z=>z.id===a.ref);for(const z of S.eq)if(ukey(z)===ukey(x))z.ref=z.id===x.id;lg('','기준 장비 '+x.name);save();eqDraw()}});
+document.addEventListener('change',e=>{const t=e.target;if(PLAN&&t.dataset&&t.dataset.eq&&['lat','lon','alt','corr','aref'].includes(t.dataset.k)){lg('eq:'+t.dataset.eq,t.dataset.k+' '+t.value);save()}});
+async function sync(){if(!PLAN)return;const a=parse(lsGet(KEY)),b=parse(await iGet(KEY)),o=!a?b:!b?a:(b.u||0)>(a.u||0)?b:a;if(o&&(o.u||0)>(S.u||0)){S=o;show()}else stat()}
+addEventListener('storage',sync);addEventListener('pageshow',e=>{if(e.persisted)sync()});addEventListener('online',stat);addEventListener('offline',stat);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();if(wantW&&!wl)wake(true)}});
+addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['dlg','ad','ed','ts','iv','pd'])if($(id).classList.contains('on')){ov(id,false);break}});
+const tick=()=>{const d=new Date();$('clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());if(PLAN)tickEl()};tick();setInterval(tick,1000);
+// ================= 시작 =================
+(async()=>{const p0=js(lsGet(PK));if(p0&&p0.list)P=p0;await openI();const p1=js(await iGet(PK));if(p1&&p1.list&&(p1.u||0)>(P.u||0))P=p1;else if(P.u)iPut(PK,JSON.stringify(P));
+if(P.cur&&P.list[P.cur])await use(P.cur);else show();hashPlan();addEventListener('hashchange',hashPlan);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}})();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
