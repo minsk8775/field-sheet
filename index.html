@@ -123,7 +123,7 @@ ul{margin:8px 0;padding-left:20px;font-size:14px}li{margin:2px 0}
 .pl{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.pl span{flex:1;font-size:15px}.pl button{min-height:40px;padding:4px 12px}.pl.cur span{font-weight:800}
 #iv>div{max-width:900px;padding:10px}#ivi{width:100%;max-height:72vh;max-height:72dvh;object-fit:contain;display:block;border-radius:10px;background:#000}
 </style>
-<main><section class="card" id="rec"><h2>기록 보관</h2><p class="sm" id="bk" style="margin:4px 0 0"></p>
+<main><section class="card" id="rec"><h2>기상</h2><p class="sm" id="wxa" style="margin:4px 0 8px"></p><div class="fm"><label>온도 (℃)<input id="w-temp" placeholder="예) -2.5"></label><label>습도 (%R.H.)<input id="w-humid" inputmode="decimal" placeholder="예) 65"></label><label>풍향 (16방위)<select id="w-dir"><option value="">-</option><option>북</option><option>북북동</option><option>북동</option><option>동북동</option><option>동</option><option>동남동</option><option>남동</option><option>남남동</option><option>남</option><option>남남서</option><option>남서</option><option>서남서</option><option>서</option><option>서북서</option><option>북서</option><option>북북서</option></select></label><label>풍속 (m/s)<input id="w-spd" inputmode="decimal" placeholder="예) 3.2"></label><label>시정 (km)<input id="w-vis" inputmode="decimal" placeholder="예) 10"></label><label>기압 (hPa)<input id="w-pres" inputmode="decimal" placeholder="예) 1013.2"></label><label class="w2">기상 메모 (선택)<input id="w-memo" maxlength="200"></label><div class="w2" id="wxp" style="max-width:240px"></div></div><div class="foot"><button id="wsave" class="pri" style="grid-column:span 2">기상 저장</button></div><h2 style="margin-top:18px">기록 보관</h2><p class="sm" id="bk" style="margin:4px 0 0"></p>
 <div class="foot"><button id="send" class="pri" style="grid-column:span 2">현장 기록 보내기 (zip)</button><button id="copy">글로 복사</button><button id="jcopy">JSON 복사</button><button id="load">기록 불러오기</button><button id="wake">화면 꺼짐 방지</button><button id="reset" class="ghost" style="color:var(--ng)">회차 기록 지우기</button><button id="undo" style="display:none">지운 기록 되돌리기</button></div>
 <textarea id="out" readonly aria-label="기록"></textarea></section></main>
 <div id="act"><div class="w2"><div class="l"><span class="live-dot" id="ld"></span><b id="aw"></b><span id="el" class="mono">00:00</span></div><div class="btns" id="ab"></div></div></div>
@@ -322,8 +322,8 @@ t.edited=true;lg(t.id,'시험 내용 편집');save();ov('ed',false);draw()}
 // ================= 그림 =================
 const toUrl=d=>{try{const [h,b]=d.split(','),bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:h.slice(5,h.indexOf(';'))}))}catch(e){return ''}};
 const ik=k=>'fs3:img:'+PLAN.id+':'+k,ikp=(id,k)=>'fs3:img:'+id+':'+k;
-async function loadImgs(){const my=++imgTok;for(const k in IMG){URL.revokeObjectURL(IMG[k]);delete IMG[k];delete IMD[k]}if(!PLAN||!idb)return;const keys=[...S.eq.map(e=>'eq:'+e.id),...S.tests.map(t=>'ts:'+t.id)];
-for(const k of keys){let v=await iGet(ik(k));if(my!==imgTok)return;if(!v&&k.startsWith('ts:')){const t=S.tests.find(x=>'ts:'+x.id===k);if(t&&t.plan)v=await iGet(ik('plan:'+t.plan))}if(typeof v==='string'&&v.startsWith('data:image/')){IMD[k]=v;IMG[k]=toUrl(v)}}if(PLAN){eqDraw();draw()}}
+async function loadImgs(){const my=++imgTok;for(const k in IMG){URL.revokeObjectURL(IMG[k]);delete IMG[k];delete IMD[k]}if(!PLAN||!idb)return;const keys=[...S.eq.map(e=>'eq:'+e.id),...S.tests.map(t=>'ts:'+t.id),'wx'];
+for(const k of keys){let v=await iGet(ik(k));if(my!==imgTok)return;if(!v&&k.startsWith('ts:')){const t=S.tests.find(x=>'ts:'+x.id===k);if(t&&t.plan)v=await iGet(ik('plan:'+t.plan))}if(typeof v==='string'&&v.startsWith('data:image/')){IMD[k]=v;IMG[k]=toUrl(v)}}if(PLAN){eqDraw();draw();wxPic()}}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 // ================= 상태 표시·탭 =================
 function stat(){const e=$('sv');if(!PLAN){e.textContent='';return}const ok=okL||okI;e.className=S.u&&!ok?'bad':'';e.textContent=(!S.u?'아직 기록 없음':(ok?'휴대폰에 저장됨 ':'저장 안 됨: 글로 복사해서 따로 보관하세요 ')+clk(S.u))+(navigator.onLine?'':' · 오프라인');
@@ -332,10 +332,10 @@ function head(){if(!PLAN)return;let T=0,n=0;for(const t of S.tests){const d=tdef
 $('cnt').textContent='정상 '+n+' / '+T+'회';$('pg').style.width=(T?n/T*100:0)+'%';const us=units(),hs=homes();$('hsub').textContent=(us.map(u=>u.name).join(' · ')||'장비 없음')+(hs.length?' · 이륙 '+hs.length:'');
 const w=[];if(!hs.length&&us.length)w.push('이륙 지점이 없어 드론 입력 고도를 계산하지 못합니다.');const miss=us.filter(u=>!okN(galt(refEq(u)))).map(u=>u.name);if(miss.length)w.push(miss.join(', ')+' RTK 고도 없음');
 $('msg').innerHTML=w.map(s=>`<span class="warn">${E(s)}</span>`).join('')}
-function setTab(t){tab=t;try{localStorage.setItem('fs3:tab:'+PLAN.id,t)}catch(e){}tabs();if(t==='test')draw();if(t==='eq')eqDraw();scrollTo(0,0)}
+function setTab(t){tab=t;try{localStorage.setItem('fs3:tab:'+PLAN.id,t)}catch(e){}tabs();if(t==='test')draw();if(t==='eq')eqDraw();if(t==='rec')wxDraw();scrollTo(0,0)}
 function tabs(){const has=!!PLAN,i=['eq','test','rec'].indexOf(tab);$('tabs').style.display=has?'':'none';for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-selected',String(b.dataset.tab===tab));$('tabi').style.transform=`translateX(calc(${i*100}% + ${i*3}px))`;
 $('tm').style.display=has&&tab==='test'?'':'none';$('eqm').style.display=has&&tab==='eq'?'':'none';$('rec').style.display=has&&tab==='rec'?'':'none';bar()}
-function show(){$('pb').innerHTML=PLAN?E(PLAN.title)+(PLAN.date?' <small>'+E(PLAN.date)+'</small>':'')+' ▾':'계획 추가 ▾';tabs();
+function show(){$('pb').innerHTML=PLAN?E(PLAN.title)+(PLAN.date?' <small>'+E(PLAN.date)+'</small>':'')+' ▾':'계획 추가 ▾';tabs();if(PLAN)wxDraw();
 if(!PLAN){$('cnt').textContent='';$('hsub').textContent='';$('pg').style.width='0';$('msg').innerHTML='';$('eqm').innerHTML='';$('flt').innerHTML='';$('tm').style.display='';
 $('m').innerHTML=`<section class="card rise"><h2>시험 계획을 넣어 주세요</h2><ul><li>위쪽 <b>계획 추가</b>에서 계획 파일(.json)을 고르거나, <b>빈 계획으로 시작</b>을 눌러 현장에서 장비와 시험을 직접 넣습니다.</li><li>한 번 넣으면 인터넷 없이도 열립니다.</li><li>아이폰은 Safari 공유 → <b>홈 화면에 추가</b>로 앱처럼 쓰세요.</li></ul><div class="btns"><button id="demo">예시 계획으로 연습해 보기</button></div></section>`;stat();return}
 eqDraw();draw();stat()}
@@ -350,7 +350,7 @@ for(const [n,data] of files){const nb=enc.encode(n),c=crc(data),h=new DataView(n
 const ce=new DataView(new ArrayBuffer(46));ce.setUint32(0,0x02014b50,true);ce.setUint16(4,20,true);ce.setUint16(6,20,true);ce.setUint16(8,0x0800,true);ce.setUint16(12,dt,true);ce.setUint16(14,dd,true);ce.setUint32(16,c,true);ce.setUint32(20,data.length,true);ce.setUint32(24,data.length,true);ce.setUint16(28,nb.length,true);ce.setUint32(42,off,true);cen.push(new Uint8Array(ce.buffer),nb);off+=30+nb.length+data.length}
 const cs=cen.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
 const b64=d=>{const bin=atob(d.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
-function photoNames(){const m={};let i=0;for(const k of Object.keys(IMD).sort()){const ext=/^data:image\/png/.test(IMD[k])?'png':'jpg';m[k]=k.startsWith('eq:')?'photos/eq_'+k.slice(3).replace(/[^\w.-]/g,'_')+'.'+ext:'photos/fig_'+pad(++i)+'.'+ext}return m}
+function photoNames(){const m={};let i=0;for(const k of Object.keys(IMD).sort()){const ext=/^data:image\/png/.test(IMD[k])?'png':'jpg';m[k]=k==='wx'?'photos/weather.'+ext:k.startsWith('eq:')?'photos/eq_'+k.slice(3).replace(/[^\w.-]/g,'_')+'.'+ext:'photos/fig_'+pad(++i)+'.'+ext}return m}
 function json(){const PN=photoNames(),o=origin(),st={...S};delete st.old;
 const eq=S.eq.map(e=>{const p=pos(e);return{id:e.id,kind:e.kind,name:e.name,unit:e.unit,no:e.no,dir:e.dir||null,ref:!!e.ref,included:inc(e),lat:p?p.lat:null,lon:p?p.lon:null,rtkAlt:okN(rtk(e))?rtk(e):null,corr:okN(corr(e))?corr(e):null,corrWhy:e.why||null,alt:galt(e),altRef:aref(e),raw:{lat:e.lat,lon:e.lon,alt:e.alt,corr:e.corr},enteredAt:e.at||null,memo:e.memo,photoFile:PN['eq:'+e.id]||null,
 fromOrigin:p&&o&&o.id!==e.id?(g=>({origin:o.id,distM:Math.round(g.d*10)/10,bearingDeg:Math.round(g.b*10)/10}))(geo(pos(o),p)):null}});
@@ -359,9 +359,9 @@ items:t.items.map(x=>({kind:x.kind,unit:x.unit,item:x.item,ddmCategory:DDMCAT[x.
 tracks:d.alts.map(tr=>{const c=calc(t,tr);return{label:tr.label||'',relAlt:okN(c.rel)?c.rel:null,mslAlt:c.msl,inputAlt:c.inp,startBrg:okN(c.brg)?c.brg:null,startDistKm:okN(c.sd)?c.sd:null,endBrg:okN(c.eb)?c.eb:null,endDistKm:okN(c.ed)?c.ed:null,start:c.s,end:c.e}}),
 plannedRuns:d.runs,rounds:(()=>{let k=0;return t.rounds.map((r,i)=>({index:i+1,label:r.st==='정상'?(d.runs[k++]||k+'회'):null,start:r.s,end:r.e||null,status:r.st,memo:r.m||''}))})(),
 figureFile:PN['ts:'+t.id]||null,fromPlan:!!t.plan,edited:!!t.edited,checks:d.checks.map((c,i)=>({label:c,done:!!S.c[t.id+'#'+i]}))}});
-return JSON.stringify({schema:'field-record/4',plan:{id:PLAN.id,title:PLAN.title,date:PLAN.date||null,schema:PLAN.schema},exportedAt:iso(new Date()),altitudeRule:'mslAlt = 기준 장비 보정 고도 + relAlt, inputAlt = mslAlt − 이륙 지점 보정 고도, 보정 고도 = RTK 고도 + 수동 보정',
+return JSON.stringify({schema:'field-record/4',plan:{id:PLAN.id,title:PLAN.title,date:PLAN.date||null,schema:PLAN.schema},weather:S.weather||PN.wx?{temp:null,humid:null,windDir:null,windSpd:null,vis:null,pres:null,at:null,memo:'',...S.weather,photoFile:PN.wx||null}:undefined,exportedAt:iso(new Date()),altitudeRule:'mslAlt = 기준 장비 보정 고도 + relAlt, inputAlt = mslAlt − 이륙 지점 보정 고도, 보정 고도 = RTK 고도 + 수동 보정',
 equipment:eq,tests:ts,common:(PLAN.common||[]).map((c,j)=>({title:c.title,checks:(c.checks||[]).map((x,i)=>({label:x,done:!!S.c['common#'+j+'#'+i]}))})),photos:PN,log:S.log,state:st},null,1)}
-function text(){const l=[PLAN.title+' 기록 ('+iso(new Date()).slice(0,16).replace('T',' ')+')','','[장비]'];for(const e of S.eq){const g=galt(e),c=corr(e);l.push('- '+(inc(e)?'':'(미포함) ')+e.name+' ('+etag(e)+'): '+(e.lat||'-')+', '+(e.lon||'-')+', '+(okN(g)?g+' m':'-')+(okN(c)&&c!==0?' (RTK '+rtk(e)+' 보정 '+c+': '+(e.why||'')+')':'')+(e.memo?' / '+e.memo:''))}
+function text(){const w=S.weather,l=[PLAN.title+' 기록 ('+iso(new Date()).slice(0,16).replace('T',' ')+')',...(w?['','[기상] '+hms(w.at)+' · 온도 '+(w.temp??'-')+' ℃ · 습도 '+(w.humid??'-')+' % · 풍향 '+(w.windDir||'-')+' · 풍속 '+(w.windSpd??'-')+' m/s · 시정 '+(w.vis??'-')+' km · 기압 '+(w.pres??'-')+' kPa'+(w.memo?' / '+w.memo:'')]:[]),'','[장비]'];for(const e of S.eq){const g=galt(e),c=corr(e);l.push('- '+(inc(e)?'':'(미포함) ')+e.name+' ('+etag(e)+'): '+(e.lat||'-')+', '+(e.lon||'-')+', '+(okN(g)?g+' m':'-')+(okN(c)&&c!==0?' (RTK '+rtk(e)+' 보정 '+c+': '+(e.why||'')+')':'')+(e.memo?' / '+e.memo:''))}
 for(const t of S.tests){const d=tdef(t);l.push('','['+tno(t)+'] '+tname(t)+' · '+t.st+(t.bin?' · '+t.bin:''),'  항목: '+t.items.map(x=>x.unit+' '+x.item).join(', '),'  입력 고도: '+d.alts.map(tr=>{const c=calc(t,tr);return(tr.label?tr.label+' ':'')+(okN(c.inp)?c.inp+' m':'-')}).join(', '));
 let k=0;for(const r of t.rounds)l.push('- '+(r.st==='정상'?(d.runs[k++]||k+'회'):r.st)+': '+hms(r.s)+' ~ '+(r.e?hms(r.e):'진행 중')+(r.m?' / '+r.m:''));d.checks.forEach((c,i)=>l.push('- ['+(S.c[t.id+'#'+i]?'v':' ')+'] '+c))}return l.join('\n')}
 const stamp=()=>{const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())};
@@ -385,6 +385,14 @@ const ok=async()=>{const im=[];for(const e of p.equipment||[])if(typeof e.img===
 if(im.length&&!idb)return ask('이 브라우저에서는 그림을 저장할 수 없습니다.',null);for(const [k,v] of im)if(!await iPutP(ikp(p.id,k),v))return ask('그림을 저장하지 못했습니다. 저장 공간을 확인해 주세요.',null);
 for(const e of p.equipment||[])delete e.img;for(const t of p.tests||[])delete t.img;P.list[p.id]=p;P.cur=p.id;saveP();ov('pd',false);use(p.id)};
 P.list[p.id]?ask('같은 id('+p.id+')의 계획이 있습니다. 새 내용으로 바꿀까요?\n현장 기록(장비·시험·회차)은 그대로 둡니다.',ok):ok()}
+// 기상: 기록 1개(=하루)에 1개, 다시 저장하면 바뀜. 단위 ℃·%·16방위·m/s·km·kPa(입력은 hPa), 모르는 값 null
+const WD='북 북북동 북동 동북동 동 동남동 남동 남남동 남 남남서 남서 서남서 서 서북서 북서 북북서'.split(' ');
+function wxDraw(){const w=S.weather||{},f=(id,v)=>{$(id).value=v==null?'':v};f('w-temp',w.temp);f('w-humid',w.humid);$('w-dir').value=WD.includes(w.windDir)?w.windDir:'';f('w-spd',w.windSpd);f('w-vis',w.vis);f('w-pres',okN(w.pres)?Math.round(w.pres*100)/10:null);f('w-memo',w.memo||'');wxPic();
+$('wxa').textContent=w.at?'저장한 시각 '+hms(w.at)+' · 다시 저장하면 이 값이 바뀝니다 (하루 1개)':'시험 날 기상을 적고 [기상 저장]을 누르세요. 모르는 칸은 비워 둡니다.'}
+function wxPic(){const b=$('wxp');if(b)b.innerHTML=IMG.wx?`<button class="fig" data-iv="wx" aria-label="기상 사진 크게 보기"><img src="${IMG.wx}" alt=""></button>`:'<button class="fig add" data-ia="wx">기상 사진 추가<br><small>기상 앱 화면·현장 기상계를 찍어 두기 (값을 못 적어도 됨)</small></button>'}
+function wxSave(){const ids=['w-temp','w-humid','w-spd','w-vis','w-pres'],bad=ids.find(id=>isNaN(num($(id).value)));if(bad)return ask('숫자로 넣어 주세요: '+$(bad).parentNode.firstChild.textContent,null);
+const n=id=>num($(id).value),p=n('w-pres');S.weather={temp:n('w-temp'),humid:n('w-humid'),windDir:$('w-dir').value||null,windSpd:n('w-spd'),vis:n('w-vis'),pres:okN(p)?Math.round(p*10)/100:null,at:iso(new Date()),memo:$('w-memo').value.trim()};
+lg('','기상 저장');save();wxDraw();toast('기상을 저장했습니다')}
 // 현재 계획 + 현장에서 고친 장비·시험. img=false면 그림·library를 뺀다(공유 링크용)
 function curPlan(img){const p=clone(PLAN);if(!img)delete p.library;p.equipment=S.eq.map(e=>({id:e.id,kind:e.kind,name:e.name,unit:e.unit,no:e.no,dir:e.dir,ref:e.ref,include:inc(e),img:img?IMD['eq:'+e.id]:undefined}));
 p.tests=S.tests.map(t=>({...clone(t.p||{}),items:t.items,home:t.home||undefined,img:img?IMD['ts:'+t.id]:undefined}));return p}
@@ -409,6 +417,7 @@ if(b.id==='ppaste')return ask('계획 JSON 또는 공유 링크를 붙여 넣으
 if(b.id==='pnew')return ask('새 시험 이름을 넣으세요. (예: 12.23 지상 시험)',()=>{const t=$('dt').value.trim().slice(0,60);if(!t)return;const d=iso(new Date()).slice(0,10);addPlan({schema:'field-plan/3',id:'p'+d.replace(/-/g,'').slice(2)+'_'+uid().slice(-4),title:t,date:d,equipment:[],library:{},tests:[]})},1);
 if(b.id==='demo')return addPlan(clone(DEMO));
 if(b.id==='pexp'){if(!PLAN)return ask('열려 있는 계획이 없습니다.',null);return share(JSON.stringify(curPlan(1),null,1),PLAN.id+'_계획_'+stamp()+'.json',b,'현재 계획 보내기')}
+if(b.id==='wsave')return wxSave();
 if(b.id==='plink'){if(!PLAN)return ask('열려 있는 계획이 없습니다.',null);if(!canLink())return ask(OLD,null);
 mkLink(curPlan()).then(u=>{ask('공유 링크 '+u.length.toLocaleString()+'자 (그림 제외). [확인]을 누르면 복사합니다.'+(u.length>8000?'\n⚠ 8,000자를 넘습니다. 메신저에서 잘릴 수 있으니 받은 쪽에서 열리는지 확인하거나 "현재 계획 보내기"(파일)를 쓰세요.':''),()=>{
 const t=$('dt');t.value=u;t.select();let y=false;try{y=document.execCommand('copy')}catch(x){}toast(y?'링크를 복사했습니다':'복사하지 못했습니다. 다시 열어 글을 길게 눌러 복사하세요.');try{navigator.clipboard.writeText(u).then(()=>toast('링크를 복사했습니다'),()=>{})}catch(x){}},1);$('dt').value=u});return}
@@ -435,7 +444,7 @@ if(a.ex){open.has(a.ex)?open.delete(a.ex):open.add(a.ex);draw();return go(a.ex)}
 if(a.ia){if(!idb)return ask('이 브라우저에서는 그림을 저장할 수 없습니다.',null);iT=a.ia;$('ii').value='';$('ii').click();return}
 if(a.iv){iT=a.iv;$('ivi').src=IMG[a.iv];ov('iv',true);return}
 if(b.id==='ivc'){ov('iv',false);$('ii').value='';$('ii').click();return}
-if(b.id==='ivd'){const k=iT;return ask('이 그림을 지울까요?',()=>{iDel(ik(k));if(IMG[k])URL.revokeObjectURL(IMG[k]);delete IMG[k];delete IMD[k];lg(k,'그림 삭제');save();ov('iv',false);eqDraw();draw()})}
+if(b.id==='ivd'){const k=iT;return ask('이 그림을 지울까요?',()=>{iDel(ik(k));if(IMG[k])URL.revokeObjectURL(IMG[k]);delete IMG[k];delete IMD[k];lg(k,'그림 삭제');save();ov('iv',false);eqDraw();draw();wxPic()})}
 if(b.id==='copy')cp(b,text(),'글로 복사');
 else if(b.id==='jcopy')cp(b,json(),'JSON 복사');
 else if(b.id==='send')share(bundle(),PLAN.id+'_field_'+stamp()+'.zip',b,'현장 기록 보내기 (zip)',sent);
@@ -444,7 +453,7 @@ else if(b.id==='load')ask('보낸 기록의 field_record.json 내용(또는 JSON
 else if(b.id==='reset')ask('모든 시험의 회차 기록을 지울까요? (장비 구성과 시험 목록은 남습니다)',()=>{const old=bak();for(const t of S.tests){t.rounds=[];t.st='예정';t.no=null;t.startedAt='';t.endedAt='';t.bin=''}S.c={};S.old=old;lg('','회차 기록 지우기');save();$('out').style.display='none';draw()});
 else if(b.id==='undo')ask('바뀌기 전 기록으로 되돌릴까요?',()=>{const u=S.u,lo=S.log,n=S.n;S=S.old;S.u=u;S.log=lo;S.n=n;lg('','되돌리기');save();show()})});
 $('ii').addEventListener('change',async()=>{const f=$('ii').files[0],k=iT;if(!f||!PLAN||!k)return;let d;try{d=await shrink(f)}catch(e){return ask('그림을 읽지 못했습니다. JPG나 PNG로 다시 골라 주세요.',null)}
-if(!await iPutP(ik(k),d))return ask('그림을 저장하지 못했습니다. 저장 공간을 확인해 주세요.',null);if(IMG[k])URL.revokeObjectURL(IMG[k]);IMD[k]=d;IMG[k]=toUrl(d);lg(k,'그림 변경');save();eqDraw();draw();toast('그림을 넣었습니다')});
+if(!await iPutP(ik(k),d))return ask('그림을 저장하지 못했습니다. 저장 공간을 확인해 주세요.',null);if(IMG[k])URL.revokeObjectURL(IMG[k]);IMD[k]=d;IMG[k]=toUrl(d);lg(k,'그림 변경');save();eqDraw();draw();wxPic();toast('그림을 넣었습니다')});
 $('fi').addEventListener('change',()=>{const f=$('fi').files[0];if(!f)return;const r=new FileReader();r.onload=()=>addPlan(js(String(r.result).replace(/^\uFEFF/,'')));r.onerror=()=>ask('파일을 읽지 못했습니다.',null);r.readAsText(f)});
 document.addEventListener('input',e=>{const t=e.target,a=t.dataset;if(a.ts||a.tsc){if(a.tsc){const i=document.querySelector(`[data-tsci="${CSS.escape(a.tsc)}"]`);i.style.display=t.checked?'':'none';if(t.checked)i.focus()}tsCount();return}if(a.tsci){tsCount();return}
 if(!PLAN)return;
