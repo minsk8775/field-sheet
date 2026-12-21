@@ -114,7 +114,7 @@ ul{margin:8px 0;padding-left:20px;font-size:14px}li{margin:2px 0}
 .ov h3{margin:0 0 4px;font-size:19px;display:flex;align-items:baseline;gap:10px}.ov h3 small{font-size:13px;color:var(--sub);font-weight:400}
 .ov p{margin:0 0 10px;font-size:16px;white-space:pre-line}.ov textarea{width:100%;font-size:15px;padding:8px}
 .ov .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}.ov .r button{flex:1}.ov .r .sm{flex:2}
-.fm{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fm label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--sub)}.fm .w2{grid-column:span 2}
+.fm{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fm label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--sub)}.fm .w2{grid-column:span 2}.nw{display:flex;gap:6px}.nw button{flex:none;padding:0 10px}
 .fm input,.fm select,.fm textarea{width:100%;font-size:15px;padding:8px}
 /* 시험 항목 선택 (DDM-REA 시험 시작 창) */
 .grp{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.grp h4{margin:2px 0 6px;font-size:14px;display:flex;gap:6px;align-items:center}
@@ -179,7 +179,7 @@ function saveP(){P.u=Math.max(Date.now(),P.u+1);const j=JSON.stringify(P);lsSet(
 function norm(p){if(!p||typeof p!=='object')return '계획 JSON이 아닙니다.';if(p.schema!=='field-plan/3')return '계획 형식이 field-plan/3이 아닙니다. (예전 계획 파일은 새로 만들어야 합니다)';
 if(typeof p.id!=='string'||!/^[\w.-]{1,40}$/.test(p.id))return 'id는 영문·숫자·_ . - 로 40자 이내여야 합니다.';if(typeof p.title!=='string'||!p.title)return 'title이 없습니다.';
 const ids=new Set();for(const e of p.equipment||[]){if(!e||typeof e.id!=='string'||!/^[\w.-]{1,30}$/.test(e.id))return '장비마다 id(영문·숫자)가 필요합니다.';if(ids.has(e.id))return '장비 id가 겹칩니다: '+e.id;ids.add(e.id);if(!ETABS.includes(e.kind))return '장비 '+e.id+'의 kind는 '+ETABS.join('·')+' 중 하나여야 합니다.'}
-for(const t of p.tests||[]){if(!Array.isArray(t.items)||!t.items.length)return '시험마다 items가 필요합니다.';for(const x of t.items)if(!x||!ETABS.includes(x.kind)||typeof x.item!=='string')return '시험 항목은 {kind, item} 형식이어야 합니다.';const tm=t.time||{};for(const k of ['start','end'])if(tm[k]&&!/^\d\d:\d\d$/.test(tm[k]))return '시각은 HH:MM 형식이어야 합니다.'}
+for(const t of p.tests||[]){if(!Array.isArray(t.items)||!t.items.length)return '시험마다 items가 필요합니다.';for(const x of t.items)if(!x||!ETABS.includes(x.kind)||typeof x.item!=='string')return '시험 항목은 {kind, item} 형식이어야 합니다.';const tm=t.time||{};for(const k of ['start','end'])if(tm[k]&&!/^\d\d:\d\d(:\d\d)?$/.test(tm[k]))return '시각은 HH:MM 또는 HH:MM:SS 형식이어야 합니다.'}
 return null}
 // ================= 현재 계획과 기록 =================
 let PLAN=null,KEY='',S=null,okL=false,okI=false,tok=0,tab='test',etab='레이더',flt='all';const open=new Set(),IMG={},IMD={};let imgTok=0;
@@ -302,7 +302,7 @@ const t={id:'t'+uid(),plan:null,no:null,items,p:pick(lb,P_KEYS),home:$('tsh2').v
 let edT=null;function edOpen(id){const t=S.tests.find(x=>x.id===id);if(!t)return;edT=t;const d=tdef(t);
 const tl=d.alts.map(x=>[x.label||'',x.alt==null?'':x.alt,x.brg==null?'':x.brg,x.end==null?'':x.end].join(', ').replace(/(, )+$/,'')).join('\n');
 $('edh').textContent=tno(t)+' · '+tname(t);
-$('edf').innerHTML=`<label>시작 시각<input id="d-ts" placeholder="09:00" value="${E(d.time.start||'')}"></label><label>종료 시각<input id="d-te" placeholder="09:30" value="${E(d.time.end||'')}"></label>
+$('edf').innerHTML=`<label>시작 시각<span class="nw"><input id="d-ts" placeholder="09:00:00" value="${E(d.time.start||'')}"><button data-now="d-ts">지금</button></span></label><label>종료 시각<span class="nw"><input id="d-te" placeholder="09:30:00" value="${E(d.time.end||'')}"><button data-now="d-te">지금</button></span></label>
 <label class="w2">기체·고도 (한 줄에 한 기체: 이름, 기준 장비 위 고도 m, 방위°, 종료 거리 km — 뒤 둘은 생략 가능)<textarea id="d-al" rows="3" placeholder="예) A, 150&#10;B, 90, 162">${E(tl)}</textarea></label>
 <label>시작 방위 (°, 기준 장비에서)<input id="d-sb" inputmode="decimal" value="${E(d.start.brg==null?'':d.start.brg)}" placeholder="180"></label><label>시작 거리 (km)<input id="d-sd" inputmode="decimal" value="${E(d.start.dist==null?'':d.start.dist)}" placeholder="4.8"></label>
 <label>종료 방위 (°, 비우면 시작과 같음)<input id="d-eb" inputmode="decimal" value="${E(d.end.brg==null?'':d.end.brg)}"></label><label>종료 거리 (km)<input id="d-ed" inputmode="decimal" value="${E(d.end.dist==null?'':d.end.dist)}" placeholder="0.3"></label>
@@ -313,7 +313,7 @@ $('edf').innerHTML=`<label>시작 시각<input id="d-ts" placeholder="09:00" val
 <label class="w2">설명<input id="d-de" value="${E(d.desc||'')}" placeholder="예) 기체 B · 1번 이륙 3회 왕복"></label>
 <label class="w2">참고 사항 (한 줄에 하나)<textarea id="d-no" rows="3">${E(d.notes.join('\n'))}</textarea></label><label class="w2">체크 항목 (한 줄에 하나)<textarea id="d-ch" rows="2">${E(d.checks.join('\n'))}</textarea></label>`;ov('ed',true)}
 function edSave(){const t=edT;if(!t)return;const v=i=>$(i).value.trim(),nb=i=>{const x=num(v(i));return okN(x)?x:null},lines=i=>v(i).split(/\n/).map(s=>s.trim()).filter(Boolean);
-for(const x of ['d-ts','d-te'])if(v(x)&&!/^\d\d:\d\d$/.test(v(x)))return ask('시각은 09:00처럼 넣어 주세요.',null);
+for(const x of ['d-ts','d-te'])if(v(x)&&!/^\d\d:\d\d(:\d\d)?$/.test(v(x)))return ask('시각은 09:00 또는 09:00:00처럼 넣어 주세요.',null);
 const alts=lines('d-al').map(l=>{const p=l.split(',').map(s=>s.trim());const o={label:p[0]||'',alt:okN(num(p[1]))?num(p[1]):null};if(okN(num(p[2])))o.brg=num(p[2]);if(okN(num(p[3])))o.end=num(p[3]);return o});
 t.p={...t.p,time:{start:v('d-ts'),end:v('d-te')},alts:alts.length?alts:[{label:'',alt:null}],start:{brg:nb('d-sb'),dist:nb('d-sd')},end:{brg:nb('d-eb'),dist:nb('d-ed')},speed:v('d-sp'),runs:v('d-ru').split(',').map(s=>s.trim()).filter(Boolean),refUnit:v('d-ru2'),path:v('d-pa'),hint:v('d-hi'),ks:v('d-ks').split(',').map(s=>s.trim()).filter(Boolean),desc:v('d-de'),notes:lines('d-no'),checks:lines('d-ch')};
 t.edited=true;lg(t.id,'시험 내용 편집');save();ov('ed',false);draw()}
@@ -412,6 +412,7 @@ mkLink(curPlan()).then(u=>{ask('공유 링크 '+u.length.toLocaleString()+'자 (
 const t=$('dt');t.value=u;t.select();let y=false;try{y=document.execCommand('copy')}catch(x){}toast(y?'링크를 복사했습니다':'복사하지 못했습니다. 다시 열어 글을 길게 눌러 복사하세요.');try{navigator.clipboard.writeText(u).then(()=>toast('링크를 복사했습니다'),()=>{})}catch(x){}},1);$('dt').value=u});return}
 if(a.pu){P.cur=a.pu;saveP();ov('pd',false);use(a.pu);return}
 if(a.pdel)return ask('"'+P.list[a.pdel].title+'" 계획을 지울까요?\n이 계획의 기록도 휴대폰에서 지워집니다. 먼저 기록을 보내 두세요.',()=>{const id=a.pdel;delete P.list[id];try{localStorage.removeItem('fs3:rec:'+id)}catch(x){}iDel('fs3:rec:'+id);if(P.cur===id){P.cur='';PLAN=null}saveP();plist();show()});
+if(a.now){$(a.now).value=hms(iso(new Date()));return}
 if(a.tab){if(PLAN)setTab(a.tab);return}
 if(!PLAN)return;
 if(b.id==='ivx'){ov('iv',false);return}if(b.id==='adx'){ov('ad',false);return}if(b.id==='ado')return addDo();if(b.id==='edx'){ov('ed',false);return}if(b.id==='edo')return edSave();if(b.id==='tsx'){ov('ts',false);return}if(b.id==='tso')return tsDo();
