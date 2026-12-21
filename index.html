@@ -106,10 +106,10 @@ ul{margin:8px 0;padding-left:20px;font-size:14px}li{margin:2px 0}
 #rec .foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 #out{width:100%;height:200px;font-size:15px;margin-top:10px;display:none}
 /* 대화상자: DDM-REA EvaluationDialogFade (나타남 150 ms, 사라짐 100 ms, 뒤 30% 어둡게) */
-.ov{position:fixed;inset:0;z-index:9;background:#0000004d;display:flex;align-items:flex-end;justify-content:center;padding:12px;opacity:0;visibility:hidden;transition:opacity .1s ease-in,visibility 0s .1s}
+.ov{position:fixed;inset:0;z-index:9;background:#0000004d;display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-top:max(12px,env(safe-area-inset-top));opacity:0;visibility:hidden;transition:opacity .1s ease-in,visibility 0s .1s}
 .ov.on{opacity:1;visibility:visible;transition:opacity .15s ease-out,visibility 0s}#dlg{z-index:12}#ad,#ed,#ts{z-index:10}
 @media(min-width:600px){.ov{align-items:center}}
-.ov>div{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:16px 18px;width:100%;max-width:560px;max-height:90vh;overflow:auto;margin-bottom:env(safe-area-inset-bottom);transform:translateY(8px) scale(.985);transition:transform .15s ease-out;box-shadow:0 18px 40px #0008}
+.ov>div{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:16px 18px;width:100%;max-width:560px;max-height:90vh;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;margin-bottom:env(safe-area-inset-bottom);transform:translateY(8px) scale(.985);transition:transform .15s ease-out;box-shadow:0 18px 40px #0008}
 .ov.on>div{transform:none}
 .ov h3{margin:0 0 4px;font-size:19px;display:flex;align-items:baseline;gap:10px}.ov h3 small{font-size:13px;color:var(--sub);font-weight:400}
 .ov p{margin:0 0 10px;font-size:16px;white-space:pre-line}.ov textarea{width:100%;font-size:15px;padding:8px}
@@ -121,7 +121,7 @@ ul{margin:8px 0;padding-left:20px;font-size:14px}li{margin:2px 0}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:4px}.opts label{display:flex;gap:8px;align-items:center;min-height:38px;padding:3px 8px;border-radius:8px;font-size:14px;transition:background .12s}.opts label.on{background:var(--act)}.opts input{width:18px;height:18px;flex:none;accent-color:#2563eb}
 .opts small{display:block;font-size:11px;color:var(--sub)}
 .pl{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.pl span{flex:1;font-size:15px}.pl button{min-height:40px;padding:4px 12px}.pl.cur span{font-weight:800}
-#iv>div{max-width:900px;padding:10px}#ivi{width:100%;max-height:72vh;object-fit:contain;display:block;border-radius:10px;background:#000}
+#iv>div{max-width:900px;padding:10px}#ivi{width:100%;max-height:72vh;max-height:72dvh;object-fit:contain;display:block;border-radius:10px;background:#000}
 </style>
 <main><section class="card" id="rec"><h2>기록 보관</h2><p class="sm" id="bk" style="margin:4px 0 0"></p>
 <div class="foot"><button id="send" class="pri" style="grid-column:span 2">현장 기록 보내기 (zip)</button><button id="copy">글로 복사</button><button id="jcopy">JSON 복사</button><button id="load">기록 불러오기</button><button id="wake">화면 꺼짐 방지</button><button id="reset" class="ghost" style="color:var(--ng)">회차 기록 지우기</button><button id="undo" style="display:none">지운 기록 되돌리기</button></div>
