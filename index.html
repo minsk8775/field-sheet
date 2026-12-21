@@ -223,7 +223,9 @@ function eqDraw(){if(!PLAN)return;const cnt=k=>{const a=S.eq.filter(e=>e.kind===
 const L=S.eq.filter(e=>e.kind===etab),inU=units().map(u=>`<span class="chip">${dot(u.kind)}${E(u.name)}${u.eqs.length>1?' ×'+u.eqs.length:''}</span>`).join('')+homes().map(h=>`<span class="chip">${dot('이륙 지점')}${E(h.name)}</span>`).join('');
 $('eqm').innerHTML=`<div class="seg" role="tablist">${ETABS.map(k=>`<button role="tab" data-etab="${E(k)}" aria-selected="${k===etab}">${dot(k)}${E(KL[k])}<b>${cnt(k)}</b></button>`).join('')}</div>`
 +`<section class="card rise"><h2>이번 시험 장비</h2><div class="chips">${inU||'<span class="sm">아직 포함된 장비가 없습니다.</span>'}</div><p class="sm" style="margin:8px 0 0">${etab==='이륙 지점'?'드론 입력 고도 = 목표 해발 고도 − 이륙 지점 보정 고도. 선박이면 갑판, 지상이면 이륙장 지면.':'스위치로 이번 시험 포함 여부를 바꿉니다. 미포함 장비는 음영 처리되고, 시험 항목 선택과 장비위치 CSV에서 빠집니다.'}</p></section>`
-+L.map(eqCard).join('')+`<div style="margin:10px 12px"><button class="addb" data-add="${E(etab)}">+ ${E(KL[etab])} 추가</button></div>`}
++L.map(eqCard).join('')+`<div style="margin:10px 12px"><button class="addb" data-add="${E(etab)}">+ ${E(KL[etab])} 추가</button></div>`;
+// 다시 그리면 탭 줄이 왼쪽으로 돌아가므로 선택한 탭을 가운데로
+const sg=$('eqm').querySelector('.seg'),sb=sg.querySelector('[aria-selected=true]');if(sb)sg.scrollLeft+=sb.getBoundingClientRect().left-sg.getBoundingClientRect().left-(sg.clientWidth-sb.offsetWidth)/2}
 function eqRefresh(){for(const e of S.eq){const n=$('en-'+e.id);if(n)n.innerHTML=enote(e)}head()}
 let addKind='';function addOpen(k){addKind=k;const same=units(true).filter(u=>u.kind===k),n=S.eq.filter(e=>e.kind===k).length+1,dn=k==='이륙 지점'?(n>1?'이륙 지점 '+n:'이륙 지점'):KL[k]+(n>1?' '+n:'');
 $('adh').textContent=KL[k]+' 추가';
